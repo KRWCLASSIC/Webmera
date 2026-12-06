@@ -5,6 +5,7 @@ import type {
   LanguageCode,
   PhoneFacing,
   QualityPreset,
+  ReleaseNotesEvent,
   RemoteSyncEvent,
   RingLightConfig,
   SessionSnapshot,
@@ -230,6 +231,24 @@ export function triggerDebugCrash(reason?: string): void {
   postJson(reason ? { cmd: 'debugCrash', reason } : { cmd: 'debugCrash' })
 }
 
+export function triggerPretendLatestUpdate(): void {
+  postJson({ cmd: 'debugPretendLatestUpdate' })
+}
+
+export function triggerPretendWhatsNew(version?: string): void {
+  postJson(version ? { cmd: 'debugPretendWhatsNew', version } : { cmd: 'debugPretendWhatsNew' })
+}
+
+export function fetchChangelog(opts: {
+  version?: string
+  latest?: boolean
+  all?: boolean
+  mode?: 'changelog' | 'whats_new'
+  silent?: boolean
+}): void {
+  postJson({ cmd: 'fetchChangelog', ...opts })
+}
+
 function parseCrashReport(raw: unknown): CrashReport | null {
   if (!raw || typeof raw !== 'object') return null
   const c = raw as Record<string, unknown>
@@ -301,6 +320,7 @@ export function subscribeHostEvents(handlers: {
   onHostState: (state: HostState) => void
   onSessionState: (snapshot: SessionSnapshot) => void
   onRemoteSync: (ev: RemoteSyncEvent) => void
+  onReleaseNotes?: (ev: ReleaseNotesEvent) => void
   onRevealed: () => void
   onFocusChange: (focused: boolean) => void
 }): () => void {
@@ -355,6 +375,31 @@ export function subscribeHostEvents(handlers: {
         handlers.onSessionState(parsed as unknown as SessionSnapshot)
       } else if (parsed.type === 'remoteSync') {
         handlers.onRemoteSync(parsed as unknown as RemoteSyncEvent)
+      } else if (parsed.type === 'releaseNotes') {
+        const rawEntries = Array.isArray(parsed.entries) ? parsed.entries : []
+        const entries = rawEntries
+          .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+          .map((item) => ({
+            version: typeof item.version === 'string' ? item.version : '',
+            title: typeof item.title === 'string' ? item.title : '',
+            body: typeof item.body === 'string' ? item.body : '',
+            releaseUrl: typeof item.releaseUrl === 'string' ? item.releaseUrl : '',
+            publishedAt: typeof item.publishedAt === 'string' ? item.publishedAt : '',
+          }))
+          .filter((item) => item.version.length > 0)
+
+        handlers.onReleaseNotes?.({
+          mode: parsed.mode === 'whats_new' ? 'whats_new' : 'changelog',
+          simulated: Boolean(parsed.simulated),
+          silent: Boolean(parsed.silent),
+          version: typeof parsed.version === 'string' ? parsed.version : '',
+          title: typeof parsed.title === 'string' ? parsed.title : '',
+          body: typeof parsed.body === 'string' ? parsed.body : '',
+          releaseUrl: typeof parsed.releaseUrl === 'string' ? parsed.releaseUrl : '',
+          publishedAt: typeof parsed.publishedAt === 'string' ? parsed.publishedAt : '',
+          entries,
+          error: typeof parsed.error === 'string' ? parsed.error : '',
+        })
       } else if (parsed.type === 'revealed') {
         handlers.onRevealed()
       } else if (parsed.type === 'focus') {

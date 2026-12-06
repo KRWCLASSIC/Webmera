@@ -219,4 +219,14 @@ export const ja: Translations = {
   onboardingSubtitle: '見た目を好みに合わせて設定できます（後からいつでも変更できます）。',
   onboardingWindowTitle: 'ウィンドウと言語',
   onboardingGetStarted: 'はじめる',
+
+  changelogTitle: '変更履歴',
+  whatsNewTitle: 'Webmera の新機能',
+  whatsNewGotIt: 'OK',
+  changelogBtn: '変更履歴',
+  changelogReleaseNotes: 'リリースノート',
+  changelogLoading: 'リリースノートを読み込み中…',
+  changelogEmpty: 'このバージョンのリリースノートはありません。',
+  changelogViewOnGitHub: 'GitHub で見る',
+  changelogCurrentBadge: '現在',
 }

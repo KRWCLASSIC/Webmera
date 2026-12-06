@@ -15,6 +15,7 @@ import {
 } from '../bridge/hostBridge'
 import type {
   HostState,
+  ReleaseNotesEvent,
   RemoteSyncEvent,
   RingLightConfig,
   SessionSnapshot,
@@ -90,6 +91,7 @@ interface UseHostSessionOptions {
   initialServerUrl: string
   onRemoteSync: (ev: RemoteSyncEvent) => void
   onInitialSnapshot: (snap: SessionSnapshot) => void
+  onReleaseNotes?: (ev: ReleaseNotesEvent) => void
 }
 
 export function useHostSession({
@@ -97,6 +99,7 @@ export function useHostSession({
   initialServerUrl,
   onRemoteSync,
   onInitialSnapshot,
+  onReleaseNotes,
 }: UseHostSessionOptions) {
   const [hostState, setHostState] = useState<HostState>(INITIAL_HOST_STATE)
   const [session, setSession] = useState<SessionSnapshot>(INITIAL_SESSION)
@@ -113,6 +116,8 @@ export function useHostSession({
   onRemoteSyncRef.current = onRemoteSync
   const onInitialSnapshotRef = useRef(onInitialSnapshot)
   onInitialSnapshotRef.current = onInitialSnapshot
+  const onReleaseNotesRef = useRef(onReleaseNotes)
+  onReleaseNotesRef.current = onReleaseNotes
 
   // Host bridge init + subscribe to native C# session state
   useEffect(() => {
@@ -147,6 +152,9 @@ export function useHostSession({
       },
       onRemoteSync: (ev) => {
         onRemoteSyncRef.current(ev)
+      },
+      onReleaseNotes: (ev) => {
+        onReleaseNotesRef.current?.(ev)
       },
       onRevealed: () => {
         setRevealed(true)

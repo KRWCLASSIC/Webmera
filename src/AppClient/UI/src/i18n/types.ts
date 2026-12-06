@@ -226,4 +226,15 @@ export interface Translations {
   onboardingSubtitle: string
   onboardingWindowTitle: string
   onboardingGetStarted: string
+
+  // Changelog & What's new
+  changelogTitle: string
+  whatsNewTitle: string
+  whatsNewGotIt: string
+  changelogBtn: string
+  changelogReleaseNotes: string
+  changelogLoading: string
+  changelogEmpty: string
+  changelogViewOnGitHub: string
+  changelogCurrentBadge: string
 }

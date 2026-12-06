@@ -57,6 +57,7 @@ internal static class AppSettingsStore
             s.Language = incoming.Language;
             s.LangHintDismissed = incoming.LangHintDismissed;
             s.OnboardingCompleted = incoming.OnboardingCompleted;
+            s.LastSeenVersion = incoming.LastSeenVersion;
             s.WindowControlsSide = incoming.WindowControlsSide;
             s.WindowButtonStyle = incoming.WindowButtonStyle;
             s.WindowGlyphStyle = incoming.WindowGlyphStyle;
@@ -150,6 +151,7 @@ internal static class AppSettingsStore
             "weekly" => "weekly",
             _ => "daily",
         };
+        s.LastSeenVersion = (s.LastSeenVersion ?? "").Trim().TrimStart('v', 'V');
         s.LastUpdateCheckUtc ??= "";
     }
 
@@ -174,6 +176,7 @@ internal static class AppSettingsStore
         Language = s.Language,
         LangHintDismissed = s.LangHintDismissed,
         OnboardingCompleted = s.OnboardingCompleted,
+        LastSeenVersion = s.LastSeenVersion,
         WindowControlsSide = s.WindowControlsSide,
         WindowButtonStyle = s.WindowButtonStyle,
         WindowGlyphStyle = s.WindowGlyphStyle,

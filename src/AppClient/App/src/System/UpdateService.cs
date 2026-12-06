@@ -150,6 +150,152 @@ internal sealed class UpdateService : IDisposable
 
     public Task CheckManuallyAsync() => CheckCoreAsync(automatic: false);
 
+    public async Task DebugPretendLatestUpdateAsync()
+    {
+        if (_disposed) return;
+        if (!await _opLock.WaitAsync(0)) return;
+
+        try
+        {
+            lock (_stateLock)
+            {
+                if (_status is "downloading" or "installing") return;
+                _status = "checking";
+                _error = "";
+            }
+            RaiseChanged();
+
+            var ct = _disposeCts.Token;
+            UpdateCandidate? candidate = await FetchLatestGitHubReleaseAsync(ct);
+
+            if (candidate is null)
+            {
+                lock (_stateLock)
+                {
+                    _status = "error";
+                    _error = "No published GitHub release with a Windows installer was found.";
+                }
+                RaiseChanged();
+                return;
+            }
+
+            lock (_stateLock)
+            {
+                _status = "available";
+                _availableVersion = candidate.Version;
+                _releaseNotes = candidate.ReleaseNotes;
+                _releaseUrl = candidate.ReleaseUrl;
+                _publishedAt = candidate.PublishedAt;
+                _assetName = candidate.AssetName;
+                _assetDownloadUrl = candidate.DownloadUrl;
+                _checksumAssetUrl = candidate.ChecksumUrl;
+                _downloadSizeBytes = candidate.SizeBytes;
+                _downloadProgress = 0;
+                _error = "";
+                _pendingSilentInstall = false;
+            }
+
+            AppLog.Warn($"[Debug] Simulated latest update available: v{candidate.Version} (current v{CurrentVersion})");
+            RaiseChanged();
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("[Debug] pretendLatestUpdate failed", ex);
+            lock (_stateLock)
+            {
+                _status = "error";
+                _error = ex.Message;
+            }
+            RaiseChanged();
+        }
+        finally
+        {
+            _opLock.Release();
+        }
+    }
+
+    public async Task<ReleaseSummary> FetchReleaseNotesAsync(string? version, bool latest)
+    {
+        var ct = _disposeCts.Token;
+        string cleanVersion = (version ?? "").Trim().TrimStart('v', 'V');
+        bool useLatest = latest || string.IsNullOrWhiteSpace(cleanVersion);
+        string url = useLatest
+            ? $"https://api.github.com/repos/{RepoSlug}/releases/latest"
+            : $"https://api.github.com/repos/{RepoSlug}/releases/tags/v{Uri.EscapeDataString(cleanVersion)}";
+
+        using var response = await Http.GetAsync(url, ct);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new InvalidOperationException(useLatest
+                ? "No published GitHub releases were found."
+                : $"Release v{cleanVersion} has not been published on GitHub yet.");
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"GitHub Releases returned HTTP {(int)response.StatusCode}.");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        var release = await JsonSerializer.DeserializeAsync(stream, AppJsonContext.Default.GitHubReleaseDto, ct);
+        if (release is null || string.IsNullOrWhiteSpace(release.TagName))
+        {
+            throw new InvalidOperationException("GitHub returned an empty release payload.");
+        }
+
+        string resolvedVersion = release.TagName.Trim().TrimStart('v', 'V');
+        return new ReleaseSummary(
+            Version: resolvedVersion,
+            Title: (release.Name ?? "").Trim(),
+            Body: (release.Body ?? "").Trim(),
+            ReleaseUrl: release.HtmlUrl ?? $"https://github.com/{RepoSlug}/releases/tag/{Uri.EscapeDataString(release.TagName.Trim())}",
+            PublishedAt: release.PublishedAt ?? "");
+    }
+
+    public async Task<List<ReleaseSummary>> FetchAllReleasesAsync(int limit = 30)
+    {
+        var ct = _disposeCts.Token;
+        int perPage = Math.Clamp(limit, 1, 50);
+        string url = $"https://api.github.com/repos/{RepoSlug}/releases?per_page={perPage}";
+
+        using var response = await Http.GetAsync(url, ct);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return [];
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException($"GitHub Releases returned HTTP {(int)response.StatusCode}.");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        var releases = await JsonSerializer.DeserializeAsync(stream, AppJsonContext.Default.ListGitHubReleaseDto, ct);
+        if (releases is null || releases.Count == 0)
+            return [];
+
+        var result = new List<ReleaseSummary>(releases.Count);
+        foreach (var r in releases)
+        {
+            if (r is null || r.Draft || r.Prerelease || string.IsNullOrWhiteSpace(r.TagName))
+                continue;
+            string resolvedVersion = r.TagName.Trim().TrimStart('v', 'V');
+            result.Add(new ReleaseSummary(
+                Version: resolvedVersion,
+                Title: (r.Name ?? "").Trim(),
+                Body: (r.Body ?? "").Trim(),
+                ReleaseUrl: r.HtmlUrl ?? $"https://github.com/{RepoSlug}/releases/tag/{Uri.EscapeDataString(r.TagName.Trim())}",
+                PublishedAt: r.PublishedAt ?? ""));
+        }
+        return result;
+    }
+
     public async Task InstallAvailableAsync()
     {
         if (_disposed || IsPortable) return;
@@ -782,6 +928,13 @@ internal sealed class UpdateService : IDisposable
         try { _disposeCts.Dispose(); } catch { }
         try { _opLock.Dispose(); } catch { }
     }
+
+    internal sealed record ReleaseSummary(
+        string Version,
+        string Title,
+        string Body,
+        string ReleaseUrl,
+        string PublishedAt);
 
     private sealed record UpdateCandidate(
         string Version,

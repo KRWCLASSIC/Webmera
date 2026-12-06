@@ -219,4 +219,14 @@ export const pl: Translations = {
   onboardingSubtitle: 'Dostosuj wygląd aplikacji — możesz to zmienić w dowolnym momencie.',
   onboardingWindowTitle: 'Okno i język',
   onboardingGetStarted: 'Rozpocznij',
+
+  changelogTitle: 'Lista zmian',
+  whatsNewTitle: 'Co nowego w Webmera',
+  whatsNewGotIt: 'Rozumiem',
+  changelogBtn: 'Lista zmian',
+  changelogReleaseNotes: 'Informacje o wydaniu',
+  changelogLoading: 'Ładowanie listy zmian…',
+  changelogEmpty: 'Brak opisu zmian dla tej wersji.',
+  changelogViewOnGitHub: 'Zobacz na GitHubie',
+  changelogCurrentBadge: 'Obecna',
 }

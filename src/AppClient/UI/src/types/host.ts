@@ -54,6 +54,27 @@ export interface CrashReport {
   crashLogPath: string
 }
 
+export interface ReleaseEntry {
+  version: string
+  title: string
+  body: string
+  releaseUrl: string
+  publishedAt: string
+}
+
+export interface ReleaseNotesEvent {
+  mode: 'changelog' | 'whats_new'
+  simulated: boolean
+  silent: boolean
+  version: string
+  title: string
+  body: string
+  releaseUrl: string
+  publishedAt: string
+  entries: ReleaseEntry[]
+  error: string
+}
+
 export interface HostState {
   maximized: boolean
   focused: boolean

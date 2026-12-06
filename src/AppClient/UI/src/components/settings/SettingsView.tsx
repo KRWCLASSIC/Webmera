@@ -31,6 +31,7 @@ import {
   TagIcon,
   VideoOnIcon,
 } from '../icons'
+import { MarkdownNotes } from '../common/MarkdownNotes'
 import { CustomSelect, type CustomSelectOption } from './CustomSelect'
 import { SettingsCard } from './SettingsCard'
 import { SettingsNavRail, type SettingsNavOption } from './SettingsNavRail'
@@ -94,6 +95,7 @@ interface SettingsViewProps {
   onCheckForUpdates: () => void
   onInstallUpdate: () => void
   onUpdateUpdatePrefs: (patch: { schedule?: UpdateSchedule; autoInstall?: boolean }) => void
+  onOpenCurrentChangelog: () => void
 }
 
 export function SettingsView({
@@ -126,6 +128,7 @@ export function SettingsView({
   onCheckForUpdates,
   onInstallUpdate,
   onUpdateUpdatePrefs,
+  onOpenCurrentChangelog,
 }: SettingsViewProps) {
   const orderedPairedDevices = useMemo(() => {
     if (!activePairId) return pairedDevices
@@ -784,6 +787,14 @@ export function SettingsView({
                       type="button"
                       tabIndex={-1}
                       className="md-btn md-btn--tonal-neutral settings-row-btn"
+                      onClick={onOpenCurrentChangelog}
+                    >
+                      {t.changelogBtn}
+                    </button>
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      className="md-btn md-btn--tonal-neutral settings-row-btn"
                       disabled={updateBusy}
                       onClick={onCheckForUpdates}
                     >
@@ -795,7 +806,7 @@ export function SettingsView({
                 {updateAvailable && (
                   <div className="update-available-banner">
                     <div className="update-available-head">
-                      <div className="setting-info">
+                      <div className="setting-info update-available-info">
                         <span className="setting-name">
                           {t.updateAvailableTitle(update.availableVersion)}
                           {update.downloadSizeBytes > 0 && (
@@ -804,14 +815,12 @@ export function SettingsView({
                             </span>
                           )}
                         </span>
-                        <span className="setting-desc">
-                          {update.releaseNotes || t.updateAvailableDesc}
-                        </span>
+                        <span className="setting-desc">{t.updateAvailableDesc}</span>
                       </div>
                       <button
                         type="button"
                         tabIndex={-1}
-                        className="md-btn md-btn--filled settings-row-btn"
+                        className="md-btn md-btn--filled settings-row-btn update-install-btn"
                         disabled={
                           update.isPortable ||
                           update.status === 'downloading' ||
@@ -827,6 +836,13 @@ export function SettingsView({
                             : t.updateInstallBtn}
                       </button>
                     </div>
+
+                    {update.releaseNotes.trim() && (
+                      <div className="update-notes-card">
+                        <span className="update-notes-label">{t.changelogReleaseNotes}</span>
+                        <MarkdownNotes markdown={update.releaseNotes} />
+                      </div>
+                    )}
 
                     {(update.status === 'downloading' || update.status === 'installing') && (
                       <div className="update-progress-track" aria-hidden="true">
@@ -910,6 +926,15 @@ export function SettingsView({
                             {versionCopied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
                           </button>
                         )}
+                        <button
+                          type="button"
+                          tabIndex={-1}
+                          className="about-changelog-pill"
+                          onClick={onOpenCurrentChangelog}
+                        >
+                          <TagIcon size={13} />
+                          <span>{t.changelogBtn}</span>
+                        </button>
                       </div>
                       <p className="about-hero-tagline">{t.aboutTagline}</p>
                       <span className="about-hero-author">{t.aboutAuthor}</span>

@@ -219,4 +219,14 @@ export const es: Translations = {
   onboardingSubtitle: 'Personaliza cómo se ve Webmera — puedes cambiarlo en cualquier momento.',
   onboardingWindowTitle: 'Ventana e idioma',
   onboardingGetStarted: 'Empezar',
+
+  changelogTitle: 'Registro de cambios',
+  whatsNewTitle: 'Novedades de Webmera',
+  whatsNewGotIt: 'Entendido',
+  changelogBtn: 'Cambios',
+  changelogReleaseNotes: 'Notas de la versión',
+  changelogLoading: 'Cargando notas de la versión…',
+  changelogEmpty: 'No hay notas de la versión disponibles.',
+  changelogViewOnGitHub: 'Ver en GitHub',
+  changelogCurrentBadge: 'Actual',
 }

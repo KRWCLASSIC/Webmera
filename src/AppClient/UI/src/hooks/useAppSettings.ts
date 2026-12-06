@@ -36,6 +36,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   language: 'en',
   langHintDismissed: false,
   onboardingCompleted: false,
+  lastSeenVersion: '',
   windowControlsSide: 'right',
   windowButtonStyle: 'mac',
   windowGlyphStyle: 'windows',
@@ -80,6 +81,10 @@ function loadSettings(): AppSettings {
       language,
       langHintDismissed: Boolean(parsed.langHintDismissed),
       onboardingCompleted: Boolean(parsed.onboardingCompleted),
+      lastSeenVersion:
+        typeof parsed.lastSeenVersion === 'string'
+          ? parsed.lastSeenVersion.trim().replace(/^v/i, '')
+          : '',
       windowControlsSide: parsed.windowControlsSide === 'left' ? 'left' : 'right',
       windowButtonStyle: parsed.windowButtonStyle === 'windows' ? 'windows' : 'mac',
       windowGlyphStyle: parsed.windowGlyphStyle === 'mac' ? 'mac' : 'windows',

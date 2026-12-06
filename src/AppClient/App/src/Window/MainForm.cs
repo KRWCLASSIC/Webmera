@@ -656,6 +656,36 @@ internal sealed class MainForm : Form
                         crashThread.Start();
                     }
                     return;
+                case "debugPretendLatestUpdate":
+                    AppLog.Warn("[Debug] Triggering pretendLatestUpdate()...");
+                    _ = _updater.DebugPretendLatestUpdateAsync();
+                    return;
+                case "debugPretendWhatsNew":
+                    AppLog.Warn($"[Debug] Triggering pretendWhatsNew({cmd.Version ?? "latest"})...");
+                    _ = HandleFetchChangelogAsync(
+                        version: cmd.Version,
+                        latest: string.IsNullOrWhiteSpace(cmd.Version),
+                        mode: "whats_new",
+                        simulated: true,
+                        silent: false);
+                    return;
+                case "fetchChangelog":
+                    if (cmd.All == true)
+                    {
+                        _ = HandleFetchAllReleasesAsync();
+                    }
+                    else
+                    {
+                        _ = HandleFetchChangelogAsync(
+                            version: cmd.Version,
+                            latest: cmd.Latest == true,
+                            mode: string.Equals(cmd.Mode, "whats_new", StringComparison.OrdinalIgnoreCase)
+                                ? "whats_new"
+                                : "changelog",
+                            simulated: false,
+                            silent: cmd.Silent == true);
+                    }
+                    return;
             }
         }
         catch (Exception ex)
@@ -864,6 +894,130 @@ internal sealed class MainForm : Form
         {
             if (InvokeRequired) BeginInvoke(PushHostState);
             else PushHostState();
+        }
+        catch { }
+    }
+
+    private async Task HandleFetchChangelogAsync(
+        string? version,
+        bool latest,
+        string mode,
+        bool simulated,
+        bool silent)
+    {
+        try
+        {
+            var summary = await _updater.FetchReleaseNotesAsync(version, latest);
+            if (IsDisposed) return;
+
+            var entry = new ReleaseEntryDto
+            {
+                Version = summary.Version,
+                Title = summary.Title,
+                Body = summary.Body,
+                ReleaseUrl = summary.ReleaseUrl,
+                PublishedAt = summary.PublishedAt,
+            };
+            var dto = new ReleaseNotesEventDto
+            {
+                Mode = mode,
+                Simulated = simulated,
+                Silent = silent,
+                Version = summary.Version,
+                Title = summary.Title,
+                Body = summary.Body,
+                ReleaseUrl = summary.ReleaseUrl,
+                PublishedAt = summary.PublishedAt,
+                Entries = [entry],
+                Error = "",
+            };
+            PushReleaseNotesEvent(dto);
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down
+        }
+        catch (Exception ex)
+        {
+            if (IsDisposed) return;
+            AppLog.Warn($"FetchChangelog failed (version='{version ?? ""}', latest={latest}): {ex.Message}");
+
+            var dto = new ReleaseNotesEventDto
+            {
+                Mode = mode,
+                Simulated = simulated,
+                Silent = silent,
+                Version = (version ?? "").Trim().TrimStart('v', 'V'),
+                Error = ex.Message,
+            };
+            PushReleaseNotesEvent(dto);
+        }
+    }
+
+    private async Task HandleFetchAllReleasesAsync()
+    {
+        try
+        {
+            var releases = await _updater.FetchAllReleasesAsync();
+            if (IsDisposed) return;
+
+            var entries = new List<ReleaseEntryDto>(releases.Count);
+            foreach (var r in releases)
+            {
+                entries.Add(new ReleaseEntryDto
+                {
+                    Version = r.Version,
+                    Title = r.Title,
+                    Body = r.Body,
+                    ReleaseUrl = r.ReleaseUrl,
+                    PublishedAt = r.PublishedAt,
+                });
+            }
+
+            var dto = new ReleaseNotesEventDto
+            {
+                Mode = "changelog",
+                Simulated = false,
+                Silent = false,
+                Version = _updater.CurrentVersion,
+                ReleaseUrl = "https://github.com/KRWCLASSIC/Webmera/releases",
+                Entries = entries,
+                Error = "",
+            };
+            PushReleaseNotesEvent(dto);
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutting down
+        }
+        catch (Exception ex)
+        {
+            if (IsDisposed) return;
+            AppLog.Warn($"FetchAllReleases failed: {ex.Message}");
+
+            PushReleaseNotesEvent(new ReleaseNotesEventDto
+            {
+                Mode = "changelog",
+                Version = _updater.CurrentVersion,
+                ReleaseUrl = "https://github.com/KRWCLASSIC/Webmera/releases",
+                Error = ex.Message,
+            });
+        }
+    }
+
+    private void PushReleaseNotesEvent(ReleaseNotesEventDto dto)
+    {
+        if (IsDisposed || !IsHandleCreated) return;
+        void Send()
+        {
+            if (!_webHost.IsReady) return;
+            string json = JsonSerializer.Serialize(dto, AppJsonContext.Default.ReleaseNotesEventDto);
+            _webHost.PostJsonSafe(json);
+        }
+        try
+        {
+            if (InvokeRequired) BeginInvoke(Send);
+            else Send();
         }
         catch { }
     }

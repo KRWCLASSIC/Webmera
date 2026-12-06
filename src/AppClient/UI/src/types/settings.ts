@@ -23,6 +23,7 @@ export interface AppSettings {
   language: LanguageCode
   langHintDismissed: boolean
   onboardingCompleted: boolean
+  lastSeenVersion: string
   windowControlsSide: WindowControlsSide
   windowButtonStyle: WindowButtonStyle
   windowGlyphStyle: WindowGlyphStyle

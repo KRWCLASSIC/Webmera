@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   checkForUpdates,
   clearHostLogs,
+  fetchChangelog,
   forgetAllPairedDevices,
   forgetPairedDevice,
   installAvailableUpdate,
@@ -18,6 +19,7 @@ import {
 import { ResizeEdges } from './components/chrome/ResizeEdges'
 import { TitleBar } from './components/chrome/TitleBar'
 import { DiagnosticsSheet } from './components/diagnostics/DiagnosticsSheet'
+import { ChangelogModal, type ChangelogModalState } from './components/modals/ChangelogModal'
 import { CrashReportModal } from './components/modals/CrashReportModal'
 import { VcamSetupModal } from './components/modals/VcamSetupModal'
 import { OnboardingView } from './components/onboarding/OnboardingView'
@@ -30,7 +32,22 @@ import { useAppSettings } from './hooks/useAppSettings'
 import { useAutoHideDock } from './hooks/useAutoHideDock'
 import { useHostSession } from './hooks/useHostSession'
 import { detectSuggestedLanguage, TRANSLATIONS } from './i18n'
-import type { LanguageCode } from './types'
+import type { LanguageCode, ReleaseNotesEvent } from './types'
+
+const INITIAL_CHANGELOG_MODAL: ChangelogModalState = {
+  open: false,
+  mode: 'changelog',
+  simulated: false,
+  loading: false,
+  isHistory: false,
+  version: '',
+  title: '',
+  body: '',
+  releaseUrl: '',
+  publishedAt: '',
+  entries: [],
+  error: '',
+}
 
 export function App() {
   const {
@@ -44,6 +61,27 @@ export function App() {
     applyServer,
     flipPhoneCamera,
   } = useAppSettings()
+
+  const [changelogModal, setChangelogModal] = useState<ChangelogModalState>(INITIAL_CHANGELOG_MODAL)
+  const whatsNewCheckedRef = useRef(false)
+
+  const handleReleaseNotes = useCallback((ev: ReleaseNotesEvent) => {
+    if (ev.silent && ev.error) return
+    setChangelogModal({
+      open: true,
+      mode: ev.mode,
+      simulated: ev.simulated,
+      loading: false,
+      isHistory: ev.mode === 'changelog',
+      version: ev.version,
+      title: ev.title,
+      body: ev.body,
+      releaseUrl: ev.releaseUrl,
+      publishedAt: ev.publishedAt,
+      entries: ev.entries,
+      error: ev.error,
+    })
+  }, [])
 
   const {
     hostState,
@@ -63,6 +101,7 @@ export function App() {
     initialServerUrl: settings.serverUrl,
     onRemoteSync: applyRemoteSync,
     onInitialSnapshot: reconcileFromHostSnapshot,
+    onReleaseNotes: handleReleaseNotes,
   })
 
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false)
@@ -91,7 +130,70 @@ export function App() {
     !diagnosticsOpen &&
     !settingsPageOpen &&
     !vcamModalOpen &&
-    !hostState.pendingCrash
+    !hostState.pendingCrash &&
+    !changelogModal.open
+
+  // Auto-show "What's new" once after upgrading to a new version (never during onboarding or crash recovery)
+  useEffect(() => {
+    const currentVersion = hostState.update.currentVersion
+    if (
+      whatsNewCheckedRef.current ||
+      !revealed ||
+      showOnboarding ||
+      !currentVersion ||
+      hostState.pendingCrash ||
+      vcamModalOpen
+    ) {
+      return
+    }
+    whatsNewCheckedRef.current = true
+    if (settings.lastSeenVersion !== currentVersion) {
+      fetchChangelog({
+        version: currentVersion,
+        mode: 'whats_new',
+        silent: true,
+      })
+    }
+  }, [
+    revealed,
+    showOnboarding,
+    hostState.update.currentVersion,
+    hostState.pendingCrash,
+    vcamModalOpen,
+    settings.lastSeenVersion,
+  ])
+
+  const openCurrentChangelog = useCallback(() => {
+    const ver = hostState.update.currentVersion
+    setChangelogModal({
+      open: true,
+      mode: 'changelog',
+      simulated: false,
+      loading: true,
+      isHistory: true,
+      version: ver,
+      title: '',
+      body: '',
+      releaseUrl: 'https://github.com/KRWCLASSIC/Webmera/releases',
+      publishedAt: '',
+      entries: [],
+      error: '',
+    })
+    fetchChangelog({
+      all: true,
+      mode: 'changelog',
+      silent: false,
+    })
+  }, [hostState.update.currentVersion])
+
+  const closeChangelogModal = useCallback(() => {
+    setChangelogModal((prev) => {
+      if (prev.mode === 'whats_new' && !prev.simulated && hostState.update.currentVersion) {
+        updateSettings({ lastSeenVersion: hostState.update.currentVersion })
+      }
+      return { ...prev, open: false }
+    })
+  }, [hostState.update.currentVersion, updateSettings])
 
   useEffect(() => {
     if (settings.language !== 'en' && suggestedLang !== null) {
@@ -121,7 +223,7 @@ export function App() {
 
   const t = TRANSLATIONS[settings.language]
 
-  const diagnosticsDisabled = showOnboarding || settingsPageOpen || vcamModalOpen
+  const diagnosticsDisabled = showOnboarding || settingsPageOpen || vcamModalOpen || changelogModal.open
   const openSettingsTab = useCallback((tab: SettingsTabKey) => {
     setDiagnosticsOpen(false)
     setSettingsTab(tab)
@@ -186,6 +288,13 @@ export function App() {
         t={t}
         report={hostState.pendingCrash}
         onDismiss={dismissPendingCrash}
+      />
+
+      <ChangelogModal
+        t={t}
+        currentVersion={hostState.update.currentVersion}
+        state={changelogModal}
+        onClose={closeChangelogModal}
       />
 
       <AppearancePopover
@@ -256,7 +365,12 @@ export function App() {
               onCommitScale={commitScale}
               onComplete={() => {
                 setQuickSettingsOpen(false)
-                updateSettings({ onboardingCompleted: true })
+                updateSettings({
+                  onboardingCompleted: true,
+                  ...(hostState.update.currentVersion
+                    ? { lastSeenVersion: hostState.update.currentVersion }
+                    : {}),
+                })
               }}
             />
           )}
@@ -304,6 +418,7 @@ export function App() {
               onCheckForUpdates={checkForUpdates}
               onInstallUpdate={installAvailableUpdate}
               onUpdateUpdatePrefs={updateUpdatePrefs}
+              onOpenCurrentChangelog={openCurrentChangelog}
             />
           )}
         </main>

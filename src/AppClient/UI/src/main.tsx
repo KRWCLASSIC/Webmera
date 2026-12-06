@@ -1,19 +1,38 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { postRaw, triggerDebugCrash } from './bridge/hostBridge'
+import {
+  postRaw,
+  triggerDebugCrash,
+  triggerPretendLatestUpdate,
+  triggerPretendWhatsNew,
+} from './bridge/hostBridge'
 import { applyM3ThemeToDocument } from './theme/m3Theme'
 import './styles/index.css'
 
 declare global {
   interface Window {
     crash?: (reason?: string) => void
+    pretendLatestUpdate?: () => void
+    pretendWhatsNew?: (version?: string) => void
   }
 }
 
 window.crash = (reason?: string) => {
   console.warn('[Webmera] Triggering simulated crash via crash()...')
   triggerDebugCrash(reason)
+}
+
+window.pretendLatestUpdate = () => {
+  console.warn('[Webmera] Fetching latest GitHub release via pretendLatestUpdate()...')
+  triggerPretendLatestUpdate()
+}
+
+window.pretendWhatsNew = (version?: string) => {
+  console.warn(
+    `[Webmera] Opening What's new modal via pretendWhatsNew(${version ? JSON.stringify(version) : 'latest'})...`,
+  )
+  triggerPretendWhatsNew(version)
 }
 
 const boot = window.__WEBMERA_SETTINGS__
