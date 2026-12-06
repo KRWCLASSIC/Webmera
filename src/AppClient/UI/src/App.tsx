@@ -18,7 +18,9 @@ import {
 import { ResizeEdges } from './components/chrome/ResizeEdges'
 import { TitleBar } from './components/chrome/TitleBar'
 import { DiagnosticsSheet } from './components/diagnostics/DiagnosticsSheet'
+import { CrashReportModal } from './components/modals/CrashReportModal'
 import { VcamSetupModal } from './components/modals/VcamSetupModal'
+import { OnboardingView } from './components/onboarding/OnboardingView'
 import { AppearancePopover } from './components/settings/AppearancePopover'
 import { QuickSettingsPopover } from './components/settings/QuickSettingsPopover'
 import { type SettingsTabKey, SettingsView } from './components/settings/SettingsView'
@@ -51,6 +53,7 @@ export function App() {
     vcamModalOpen,
     setVcamModalOpen,
     dismissVcamModal,
+    dismissPendingCrash,
     updateAutoStart,
     updateCloseToTray,
     updateUpdatePrefs,
@@ -77,6 +80,8 @@ export function App() {
     updateSettings({ langHintDismissed: true })
   }, [updateSettings])
 
+  const showOnboarding = !settings.onboardingCompleted
+
   const showLanguageHint =
     revealed &&
     suggestedLang !== null &&
@@ -85,7 +90,8 @@ export function App() {
     !appearanceOpen &&
     !diagnosticsOpen &&
     !settingsPageOpen &&
-    !vcamModalOpen
+    !vcamModalOpen &&
+    !hostState.pendingCrash
 
   useEffect(() => {
     if (settings.language !== 'en' && suggestedLang !== null) {
@@ -115,7 +121,7 @@ export function App() {
 
   const t = TRANSLATIONS[settings.language]
 
-  const diagnosticsDisabled = settingsPageOpen || vcamModalOpen
+  const diagnosticsDisabled = showOnboarding || settingsPageOpen || vcamModalOpen
   const openSettingsTab = useCallback((tab: SettingsTabKey) => {
     setDiagnosticsOpen(false)
     setSettingsTab(tab)
@@ -123,9 +129,10 @@ export function App() {
   }, [])
 
   const showVideoStage =
+    !showOnboarding &&
     !settingsPageOpen &&
     (session.phase === 'live' || session.phase === 'reconnecting' || session.phase === 'disconnected')
-  const showPairingStage = !settingsPageOpen && !showVideoStage
+  const showPairingStage = !showOnboarding && !settingsPageOpen && !showVideoStage
 
   return (
     <div
@@ -147,6 +154,7 @@ export function App() {
         vcamStatus={hostState.vcamStatus}
         vcamBusy={hostState.vcamBusy}
         updateBadge={hostState.update.showBadge}
+        onboardingMode={showOnboarding}
         suggestedLanguage={showLanguageHint ? suggestedLang : null}
         appearanceButtonRef={appearanceBtnRef}
         settingsButtonRef={settingsBtnRef}
@@ -167,16 +175,22 @@ export function App() {
 
       <VcamSetupModal
         t={t}
-        open={vcamModalOpen}
+        open={vcamModalOpen && !showOnboarding && !hostState.pendingCrash}
         status={hostState.vcamStatus}
         busy={hostState.vcamBusy}
         onInstall={installVirtualCamera}
         onDismiss={dismissVcamModal}
       />
 
+      <CrashReportModal
+        t={t}
+        report={hostState.pendingCrash}
+        onDismiss={dismissPendingCrash}
+      />
+
       <AppearancePopover
         t={t}
-        open={appearanceOpen}
+        open={appearanceOpen && !showOnboarding}
         settings={settings}
         anchorRef={appearanceBtnRef}
         onClose={() => setAppearanceOpen(false)}
@@ -191,6 +205,7 @@ export function App() {
         phoneCaps={session.phoneCaps}
         paused={session.paused}
         updateBadge={hostState.update.showBadge}
+        languageOnly={showOnboarding}
         anchorRef={settingsBtnRef}
         onClose={() => setQuickSettingsOpen(false)}
         onUpdateSettings={updateSettings}
@@ -232,6 +247,19 @@ export function App() {
             onRestartSession={() => restartSession()}
             onOpenDiagnostics={() => setDiagnosticsOpen(true)}
           />
+
+          {showOnboarding && (
+            <OnboardingView
+              t={t}
+              settings={settings}
+              onUpdateSettings={updateSettings}
+              onCommitScale={commitScale}
+              onComplete={() => {
+                setQuickSettingsOpen(false)
+                updateSettings({ onboardingCompleted: true })
+              }}
+            />
+          )}
 
           {showPairingStage && (
             <PairingStage

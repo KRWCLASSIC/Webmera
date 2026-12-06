@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  applyZoomConstraint,
   buildFrameRateConstraint,
   classifyMediaError,
   detectTorch,
   enumerateCameraLenses,
+  isAuxiliaryRearLabel,
   parseLensId,
+  readCurrentZoom,
   readSensorBounds,
   readZoomRange,
+  scoreRearLensPriority,
   type SensorBounds,
   type TorchConstraintSet,
 } from '../camera/cameraCapabilities'
@@ -399,14 +403,36 @@ export function useCameraSender(
       lowLatency: boolean,
       exactFacing = false,
       lensId?: string | null,
-    ) => {
+      allowMainLensRedirect = true,
+    ): Promise<{
+      stream: MediaStream
+      track: MediaStreamTrack
+      deviceId: string | null
+      facing: FacingMode
+    }> => {
       const profile = QUALITY_PROFILES[preset] ?? QUALITY_PROFILES.auto
       const parsedLens = lensId ? parseLensId(lensId) : null
-      const physicalDeviceId = parsedLens?.deviceId ?? null
+      let physicalDeviceId = parsedLens?.deviceId ?? null
       const requestedZoom = parsedLens?.zoom ?? null
-      const knownBounds = getKnownSensorBounds(lensId ?? null, facing)
 
-      const videoConstraints: MediaTrackConstraints & { zoom?: boolean } = {
+      // When opening the default rear camera and camera labels are already available (permission
+      // previously granted), explicitly target the highest-ranked 1x primary rear sensor so browsers
+      // don't score a secondary 0.5x ultrawide / macro sensor above the main lens.
+      if (!physicalDeviceId && facing === 'environment') {
+        const preLenses = await enumerateCameraLenses()
+        const labeledRear = preLenses.filter(
+          (l) => l.facing === 'environment' && l.label.trim().length > 0 && !parseLensId(l.id).zoom,
+        )
+        if (labeledRear.length >= 2 && !isAuxiliaryRearLabel(labeledRear[0].label)) {
+          physicalDeviceId = labeledRear[0].id
+        }
+      }
+
+      const knownBounds = getKnownSensorBounds(lensId ?? physicalDeviceId ?? null, facing)
+
+      const videoConstraints: MediaTrackConstraints & {
+        zoom?: boolean | number | ConstrainDoubleRange
+      } = {
         width: { ideal: profile.width },
         height: { ideal: profile.height },
         frameRate: buildFrameRateConstraint(profile.fps, knownBounds.maxFps),
@@ -415,7 +441,9 @@ export function useCameraSender(
         | (MediaTrackSupportedConstraints & { zoom?: boolean })
         | undefined
       if (supportedConstraints?.zoom) {
-        videoConstraints.zoom = true
+        // Request ideal 1x by default instead of bare `zoom: true`, which causes some Camera2
+        // logical multi-cameras to open at zoom.min (0.5x ultrawide).
+        videoConstraints.zoom = requestedZoom !== null ? { ideal: requestedZoom } : { ideal: 1 }
       }
       if (physicalDeviceId) {
         videoConstraints.deviceId = { exact: physicalDeviceId }
@@ -450,6 +478,30 @@ export function useCameraSender(
           ? initialSettings.facingMode
           : matchedLens?.facing ?? facing
 
+      // On first-ever permission grant, labels weren't visible before getUserMedia(). If the browser
+      // defaulted to an ultrawide/auxiliary rear sensor while a better 1x main rear sensor exists,
+      // switch cleanly to the primary rear lens once.
+      if (allowMainLensRedirect && !lensId && !physicalDeviceId && resolvedFacing === 'environment') {
+        const postLenses = await enumerateCameraLenses(track)
+        const bestBack = postLenses.find(
+          (l) => l.facing === 'environment' && l.label.trim().length > 0 && !parseLensId(l.id).zoom,
+        )
+        const openedLabel = (track.label || '').trim()
+        if (
+          bestBack &&
+          bestBack.id !== resolvedPhysicalId &&
+          !isAuxiliaryRearLabel(bestBack.label) &&
+          (isAuxiliaryRearLabel(openedLabel) ||
+            scoreRearLensPriority(bestBack.label) < scoreRearLensPriority(openedLabel))
+        ) {
+          appendLog(
+            `default rear lens was "${openedLabel || 'auxiliary'}", switching to main rear lens (${bestBack.label})`,
+          )
+          stream.getTracks().forEach((t) => t.stop())
+          return openCameraTrack(facing, preset, lowLatency, exactFacing, bestBack.id, false)
+        }
+      }
+
       const zRange = readZoomRange(track)
       if (resolvedFacing === 'environment' && zRange && zRange.min < 0.95) {
         backWideZoomMinRef.current = zRange.min
@@ -457,16 +509,11 @@ export function useCameraSender(
 
       if (requestedZoom !== null && zRange) {
         const clampedZoom = Math.max(zRange.min, Math.min(zRange.max, requestedZoom))
-        try {
-          await track.applyConstraints({ advanced: [{ zoom: clampedZoom } as TorchConstraintSet] })
-        } catch {
-          // Hardware rejected zoom constraint
-        }
+        await applyZoomConstraint(track, clampedZoom)
       } else if (requestedZoom === null && zRange && zRange.min < 0.95 && zRange.max >= 1) {
-        try {
-          await track.applyConstraints({ advanced: [{ zoom: 1 } as TorchConstraintSet] })
-        } catch {
-          // Ignore default 1x zoom reset error
+        const curZoom = readCurrentZoom(track)
+        if (curZoom === null || curZoom < 0.95) {
+          await applyZoomConstraint(track, 1)
         }
       }
 
@@ -688,14 +735,11 @@ export function useCameraSender(
         parseLensId(activeDeviceIdRef.current).deviceId === primaryForFacing &&
         parseLensId(activeDeviceIdRef.current).zoom !== null
       ) {
-        try {
-          await oldTrack.applyConstraints({ advanced: [{ zoom: 1 } as TorchConstraintSet] })
+        if (await applyZoomConstraint(oldTrack, 1)) {
           activeDeviceIdRef.current = primaryForFacing
           appendLog('lens -> primary 1.0× (in-place zoom reset)')
           pushCapabilities()
           return
-        } catch {
-          // Fall through to full reopen
         }
       }
 
@@ -859,14 +903,11 @@ export function useCameraSender(
       const currentParsed = prevDeviceId ? parseLensId(prevDeviceId) : null
       if (currentParsed && targetParsed.deviceId === currentParsed.deviceId) {
         const nextZoom = targetParsed.zoom ?? 1
-        try {
-          await oldTrack.applyConstraints({ advanced: [{ zoom: nextZoom } as TorchConstraintSet] })
+        if (await applyZoomConstraint(oldTrack, nextZoom)) {
           activeDeviceIdRef.current = deviceId
           appendLog(`lens -> ${targetLens?.label || `${nextZoom.toFixed(1)}×`} (in-place)`)
           pushCapabilities()
           return
-        } catch {
-          // Fall through to full track reopen if in-place zoom was rejected
         }
       }
 

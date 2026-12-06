@@ -348,35 +348,32 @@
 }
 
 .accent-swatch--custom {
-  background: conic-gradient(
-    from 0deg,
-    #f25c54,
-    #f6b042,
-    #e9d758,
-    #52b788,
-    #2ec4b6,
-    #4ea8de,
-    #9d4edd,
-    #f25c54
-  );
-  padding: 2.5px;
+  --core-bg: var(--md-sys-color-surface-container-high);
+  background:
+    radial-gradient(
+      circle closest-side at center,
+      var(--core-bg) 0 calc(100% - 2.75px),
+      transparent calc(100% - 2.25px)
+    ),
+    conic-gradient(
+      from 0deg,
+      #f25c54,
+      #f6b042,
+      #e9d758,
+      #52b788,
+      #2ec4b6,
+      #4ea8de,
+      #9d4edd,
+      #f25c54
+    );
+  color: var(--md-sys-color-on-surface);
+  padding: 0;
 }
 
 .accent-swatch--custom.is-selected {
   box-shadow:
     0 0 0 2px var(--md-sys-color-surface-container-low),
     0 0 0 4px var(--md-sys-color-primary);
-}
-
-.accent-swatch-custom-core {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  border-radius: var(--r-full);
-  background: var(--md-sys-color-surface-container-high);
-  color: var(--md-sys-color-on-surface);
 }
 
 .accent-slider-group {

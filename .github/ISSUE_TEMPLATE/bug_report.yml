@@ -1,0 +1,37 @@
+name: Bug / Crash Report
+description: Report a bug or crash in Webmera
+title: '[Bug] '
+labels: ['bug']
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Webmera version
+      placeholder: e.g. v1.0.0 (installed or portable)
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system / browser
+      placeholder: e.g. Windows 11 Build 26100, Android 14 / Chrome
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: Briefly describe what you were doing when the issue or crash occurred.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash details / session logs
+      description: Paste your crash report or webmera.log here (paths and secrets are redacted automatically by the crash reporter).
+      render: text
+    validations:
+      required: false

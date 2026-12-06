@@ -81,7 +81,7 @@
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
 
-  --font-sans: 'Roboto', 'Google Sans Flex', 'Inter', 'Segoe UI Variable Text', 'Segoe UI',
-    system-ui, -apple-system, sans-serif;
+  --font-sans: 'Roboto', 'Google Sans Flex', 'Inter', 'Segoe UI', system-ui, -apple-system,
+    sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
 }

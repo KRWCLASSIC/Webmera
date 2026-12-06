@@ -1,9 +1,20 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { postRaw } from './bridge/hostBridge'
+import { postRaw, triggerDebugCrash } from './bridge/hostBridge'
 import { applyM3ThemeToDocument } from './theme/m3Theme'
 import './styles/index.css'
+
+declare global {
+  interface Window {
+    crash?: (reason?: string) => void
+  }
+}
+
+window.crash = (reason?: string) => {
+  console.warn('[Webmera] Triggering simulated crash via crash()...')
+  triggerDebugCrash(reason)
+}
 
 const boot = window.__WEBMERA_SETTINGS__
 if (boot) {

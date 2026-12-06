@@ -364,7 +364,14 @@ internal sealed class VirtualCameraService : IDisposable
             if (!isLive && _paused && !keepPaused)
             {
                 _paused = false;
-                _disconnectedNv12 = RenderCurrentCardLocked();
+                try
+                {
+                    _disconnectedNv12 = RenderCurrentCardLocked();
+                }
+                catch (Exception ex)
+                {
+                    AppLog.Warn($"RenderCurrentCardLocked failed on stream state change: {ex.Message}");
+                }
             }
             _isLive = isLive && !_paused;
             if (!_isLive)
@@ -383,14 +390,28 @@ internal sealed class VirtualCameraService : IDisposable
         {
             if (_disposed || _camera is null || !_started) return;
             _isLive = true;
-            _camera.TryPushNv12(nv12, width, height, out _);
+            try
+            {
+                _camera.TryPushNv12(nv12, width, height, out _);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"WriteLiveNv12Frame failed: {ex.Message}");
+            }
         }
     }
 
     private void TryWriteDisconnectedLocked()
     {
         if (_camera is null || !_started) return;
-        _camera.TryPushNv12(_disconnectedNv12, StatusCardRenderer.Width, StatusCardRenderer.Height, out _);
+        try
+        {
+            _camera.TryPushNv12(_disconnectedNv12, StatusCardRenderer.Width, StatusCardRenderer.Height, out _);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warn($"TryWriteDisconnectedLocked failed: {ex.Message}");
+        }
     }
 
     public void Dispose()

@@ -207,4 +207,16 @@ export const ja: Translations = {
   aboutCreditReactVite: 'デスクトップ & モバイルUI',
   aboutCreditMaterialSymbols: 'アイコンセット',
   aboutCreditInnoSetup: 'Windows インストーラー',
+
+  crashTitle: 'Webmera が予期せず終了しました',
+  crashDesc:
+    '個人情報を伏せたクラッシュレポートをローカルに保存しました。自動送信はされません。内容を確認して GitHub で報告できます。',
+  crashDetailsLabel: 'クラッシュログ',
+  crashOpenLogs: 'ログを開く',
+  crashReportGitHub: 'GitHub で報告',
+
+  onboardingTitle: 'Webmera へようこそ',
+  onboardingSubtitle: '見た目を好みに合わせて設定できます（後からいつでも変更できます）。',
+  onboardingWindowTitle: 'ウィンドウと言語',
+  onboardingGetStarted: 'はじめる',
 }

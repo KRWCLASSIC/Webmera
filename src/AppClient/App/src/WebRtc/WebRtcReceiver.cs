@@ -613,107 +613,142 @@ internal sealed class WebRtcReceiver : IDisposable
         pc.onicegatheringstatechange += state =>
         {
             if (gen != _generation) return;
-            string snap;
-            lock (_stateLock)
+            try
             {
-                _stats.IceGatheringState = state.ToString();
-                snap = SerializeSnapshotLocked();
+                string snap;
+                lock (_stateLock)
+                {
+                    _stats.IceGatheringState = state.ToString();
+                    snap = SerializeSnapshotLocked();
+                }
+                DispatchSnapshot(snap);
             }
-            DispatchSnapshot(snap);
+            catch (Exception ex)
+            {
+                AppLog.Error("[WebRTC] onicegatheringstatechange failed", ex);
+            }
         };
 
         pc.oniceconnectionstatechange += state =>
         {
             if (gen != _generation) return;
-            AppendLog($"iceConnectionState: {state}");
-            string snap;
-            lock (_stateLock)
+            try
             {
-                _stats.IceConnectionState = state.ToString();
-                snap = SerializeSnapshotLocked();
-            }
-            DispatchSnapshot(snap);
+                AppendLog($"iceConnectionState: {state}");
+                string snap;
+                lock (_stateLock)
+                {
+                    _stats.IceConnectionState = state.ToString();
+                    snap = SerializeSnapshotLocked();
+                }
+                DispatchSnapshot(snap);
 
-            if (state == RTCIceConnectionState.connected)
-            {
-                MarkLive(gen);
-                _rtcp.RequestPli(pc);
+                if (state == RTCIceConnectionState.connected)
+                {
+                    MarkLive(gen);
+                    _rtcp.RequestPli(pc);
+                }
+                else if (state == RTCIceConnectionState.disconnected)
+                {
+                    BeginReconnectGrace(gen);
+                }
+                else if (state == RTCIceConnectionState.failed)
+                {
+                    bool wasLive;
+                    lock (_stateLock) wasLive = _hasBeenLive;
+                    FinishDisconnect(gen, wasLive ? "timeout" : "different_network", "ICE connection failed");
+                }
             }
-            else if (state == RTCIceConnectionState.disconnected)
+            catch (Exception ex)
             {
-                BeginReconnectGrace(gen);
-            }
-            else if (state == RTCIceConnectionState.failed)
-            {
-                bool wasLive;
-                lock (_stateLock) wasLive = _hasBeenLive;
-                FinishDisconnect(gen, wasLive ? "timeout" : "different_network", "ICE connection failed");
+                AppLog.Error("[WebRTC] oniceconnectionstatechange failed", ex);
             }
         };
 
         pc.onconnectionstatechange += state =>
         {
             if (gen != _generation) return;
-            AppendLog($"connectionState: {state}");
-            string snap;
-            lock (_stateLock)
+            try
             {
-                _stats.ConnectionState = state.ToString();
-                snap = SerializeSnapshotLocked();
-            }
-            DispatchSnapshot(snap);
+                AppendLog($"connectionState: {state}");
+                string snap;
+                lock (_stateLock)
+                {
+                    _stats.ConnectionState = state.ToString();
+                    snap = SerializeSnapshotLocked();
+                }
+                DispatchSnapshot(snap);
 
-            if (state == RTCPeerConnectionState.connected)
-            {
-                MarkLive(gen);
-                _rtcp.RequestPli(pc);
+                if (state == RTCPeerConnectionState.connected)
+                {
+                    MarkLive(gen);
+                    _rtcp.RequestPli(pc);
+                }
+                else if (state == RTCPeerConnectionState.disconnected)
+                {
+                    BeginReconnectGrace(gen);
+                }
+                else if (state == RTCPeerConnectionState.failed)
+                {
+                    bool wasLive;
+                    lock (_stateLock) wasLive = _hasBeenLive;
+                    FinishDisconnect(gen, wasLive ? "timeout" : "different_network", "peer connection failed");
+                }
+                else if (state == RTCPeerConnectionState.closed)
+                {
+                    bool wasLive;
+                    lock (_stateLock) wasLive = _hasBeenLive;
+                    if (wasLive) FinishDisconnect(gen, "ended", "peer closed");
+                }
             }
-            else if (state == RTCPeerConnectionState.disconnected)
+            catch (Exception ex)
             {
-                BeginReconnectGrace(gen);
-            }
-            else if (state == RTCPeerConnectionState.failed)
-            {
-                bool wasLive;
-                lock (_stateLock) wasLive = _hasBeenLive;
-                FinishDisconnect(gen, wasLive ? "timeout" : "different_network", "peer connection failed");
-            }
-            else if (state == RTCPeerConnectionState.closed)
-            {
-                bool wasLive;
-                lock (_stateLock) wasLive = _hasBeenLive;
-                if (wasLive) FinishDisconnect(gen, "ended", "peer closed");
+                AppLog.Error("[WebRTC] onconnectionstatechange failed", ex);
             }
         };
 
         pc.OnRtpPacketReceived += (_, mediaType, pkt) =>
         {
             if (gen != _generation) return;
-            _rtcp.HandleRtpPacket(pc, mediaType, pkt, () => _needKeyFrame = true);
+            try
+            {
+                _rtcp.HandleRtpPacket(pc, mediaType, pkt, () => _needKeyFrame = true);
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"[WebRTC] OnRtpPacketReceived failed: {ex.Message}");
+            }
         };
 
         pc.OnVideoFrameReceived += (_, _, frame, _) =>
         {
             if (gen != _generation || frame is null || frame.Length < 4) return;
-            Interlocked.Add(ref _rxBytes, frame.Length);
-
-            if (_needKeyFrame)
+            try
             {
-                if (ContainsKeyFrameOrSps(frame))
-                    _needKeyFrame = false;
-                else
-                    _rtcp.RequestPli(pc, minIntervalMs: 500);
+                Interlocked.Add(ref _rxBytes, frame.Length);
+
+                if (_needKeyFrame)
+                {
+                    if (ContainsKeyFrameOrSps(frame))
+                        _needKeyFrame = false;
+                    else
+                        _rtcp.RequestPli(pc, minIntervalMs: 500);
+                }
+
+                if (!EnsureDecoderInitialized()) return;
+
+                _decoder.DecodeAccessUnit(frame, (nv12, w, h, stride, planeH) =>
+                {
+                    Interlocked.Increment(ref _rxFrames);
+                    Volatile.Write(ref _lastWidth, w);
+                    Volatile.Write(ref _lastHeight, h);
+                    _compositor.PushDecodedNv12(nv12, w, h, stride, planeH, _decoder.IsFullRange);
+                });
             }
-
-            if (!EnsureDecoderInitialized()) return;
-
-            _decoder.DecodeAccessUnit(frame, (nv12, w, h, stride, planeH) =>
+            catch (Exception ex)
             {
-                Interlocked.Increment(ref _rxFrames);
-                Volatile.Write(ref _lastWidth, w);
-                Volatile.Write(ref _lastHeight, h);
-                _compositor.PushDecodedNv12(nv12, w, h, stride, planeH, _decoder.IsFullRange);
-            });
+                AppLog.Warn($"[WebRTC] OnVideoFrameReceived failed: {ex.Message}");
+            }
         };
 
         _control.Attach(
@@ -1160,9 +1195,10 @@ internal sealed class WebRtcReceiver : IDisposable
             _phase = "live";
             _reconnectSecondsLeft = 0;
             _disconnectReason = null;
-            _compositor.SetLive(true, keepPaused: isPaused);
             if (transitioned) snap = SerializeSnapshotLocked();
         }
+        try { _compositor.SetLive(true, keepPaused: isPaused); }
+        catch (Exception ex) { AppLog.Warn($"[WebRTC] compositor SetLive(true) failed: {ex.Message}"); }
         _pairingClient.NotifyBusyState(true, activePair);
         DispatchSnapshot(snap);
 
@@ -1187,9 +1223,10 @@ internal sealed class WebRtcReceiver : IDisposable
             if (_phase == "reconnecting") return;
             _phase = "reconnecting";
             _reconnectSecondsLeft = ReconnectGraceMs / 1000;
-            _compositor.SetLive(false, keepPaused: true);
             snap = SerializeSnapshotLocked();
         }
+        try { _compositor.SetLive(false, keepPaused: true); }
+        catch (Exception ex) { AppLog.Warn($"[WebRTC] compositor SetLive(false, keepPaused) failed: {ex.Message}"); }
         DispatchSnapshot(snap);
 
         AppendLog("signal lost, waiting up to 12s to reconnect...", "warn");
@@ -1197,20 +1234,27 @@ internal sealed class WebRtcReceiver : IDisposable
         ReplaceTimer(ref _reconnectTimer, new System.Threading.Timer(_ =>
         {
             if (gen != _generation) return;
-            int rem = Math.Max(0, (int)Math.Ceiling((deadline - Environment.TickCount64) / 1000.0));
-            string? tickSnap = null;
-            lock (_stateLock)
+            try
             {
-                if (_phase != "reconnecting") return;
-                if (_reconnectSecondsLeft != rem)
+                int rem = Math.Max(0, (int)Math.Ceiling((deadline - Environment.TickCount64) / 1000.0));
+                string? tickSnap = null;
+                lock (_stateLock)
                 {
-                    _reconnectSecondsLeft = rem;
-                    tickSnap = SerializeSnapshotLocked();
+                    if (_phase != "reconnecting") return;
+                    if (_reconnectSecondsLeft != rem)
+                    {
+                        _reconnectSecondsLeft = rem;
+                        tickSnap = SerializeSnapshotLocked();
+                    }
                 }
+                DispatchSnapshot(tickSnap);
+                if (rem <= 0)
+                    FinishDisconnect(gen, "timeout", "reconnect timed out");
             }
-            DispatchSnapshot(tickSnap);
-            if (rem <= 0)
-                FinishDisconnect(gen, "timeout", "reconnect timed out");
+            catch (Exception ex)
+            {
+                AppLog.Error("[WebRTC] reconnect timer tick failed", ex);
+            }
         }, null, 250, 250));
     }
 
@@ -1225,12 +1269,19 @@ internal sealed class WebRtcReceiver : IDisposable
             _activePairId = null;
             _reconnectSecondsLeft = 0;
             _phoneCaps = null;
-            _compositor.SetLive(false);
         }
 
-        _pairingClient.NotifyBusyState(false, null);
+        // Push disconnected card outside _stateLock so virtual camera / GDI+ never nests inside WebRTC state lock.
+        try { _compositor.SetLive(false); }
+        catch (Exception ex) { AppLog.Warn($"[WebRTC] compositor SetLive(false) failed: {ex.Message}"); }
+
+        try { _pairingClient.NotifyBusyState(false, null); }
+        catch (Exception ex) { AppLog.Warn($"[WebRTC] NotifyBusyState(false) failed: {ex.Message}"); }
+
         AppendLog(logMessage, "warn");
-        TeardownSession();
+        // Defer SIPSorcery dc.close()/pc.close() onto ThreadPool so closing never runs synchronously
+        // inside SIPSorcery's own SCTP/DTLS/ICE receive callbacks (which can throw on background threads).
+        TeardownSession(deferPeerClose: true);
         string snap;
         lock (_stateLock) snap = SerializeSnapshotLocked();
         DispatchSnapshot(snap);
@@ -1245,49 +1296,55 @@ internal sealed class WebRtcReceiver : IDisposable
         ReplaceTimer(ref _statsTimer, new System.Threading.Timer(_ =>
         {
             if (gen != _generation) return;
-
-            long nowMs = Environment.TickCount64;
-            double dt = Math.Max(0.1, (nowMs - _lastStatsTickMs) / 1000.0);
-            long curBytes = Interlocked.Read(ref _rxBytes);
-            long curFrames = Interlocked.Read(ref _rxFrames);
-
-            double kbps = ((curBytes - _lastStatsBytes) * 8.0) / dt / 1000.0;
-            double fps = (curFrames - _lastStatsFrames) / dt;
-
-            _lastStatsBytes = curBytes;
-            _lastStatsFrames = curFrames;
-            _lastStatsTickMs = nowMs;
-
-            RTCPeerConnection? pc;
-            double? rtt;
-            bool isLive;
-            string snap;
-            lock (_stateLock)
+            try
             {
-                pc = _pc;
-                rtt = _lastRttMs;
-                isLive = _phase == "live";
-                _stats.Width = Volatile.Read(ref _lastWidth);
-                _stats.Height = Volatile.Read(ref _lastHeight);
-                _stats.Fps = Math.Round(fps, 1);
-                _stats.Kbps = Math.Round(kbps);
-                _stats.Codec = "H264";
-                _stats.PacketsLost = _rtcp.PacketsLost;
-                _stats.JitterMs = _rtcp.JitterMs;
-                _stats.RttMs = rtt.HasValue ? Math.Round(rtt.Value, 1) : null;
-                _stats.LatencyMs = rtt.HasValue ? Math.Round(rtt.Value / 2.0, 1) : null;
-                snap = SerializeSnapshotLocked();
+                long nowMs = Environment.TickCount64;
+                double dt = Math.Max(0.1, (nowMs - _lastStatsTickMs) / 1000.0);
+                long curBytes = Interlocked.Read(ref _rxBytes);
+                long curFrames = Interlocked.Read(ref _rxFrames);
+
+                double kbps = ((curBytes - _lastStatsBytes) * 8.0) / dt / 1000.0;
+                double fps = (curFrames - _lastStatsFrames) / dt;
+
+                _lastStatsBytes = curBytes;
+                _lastStatsFrames = curFrames;
+                _lastStatsTickMs = nowMs;
+
+                RTCPeerConnection? pc;
+                double? rtt;
+                bool isLive;
+                string snap;
+                lock (_stateLock)
+                {
+                    pc = _pc;
+                    rtt = _lastRttMs;
+                    isLive = _phase == "live";
+                    _stats.Width = Volatile.Read(ref _lastWidth);
+                    _stats.Height = Volatile.Read(ref _lastHeight);
+                    _stats.Fps = Math.Round(fps, 1);
+                    _stats.Kbps = Math.Round(kbps);
+                    _stats.Codec = "H264";
+                    _stats.PacketsLost = _rtcp.PacketsLost;
+                    _stats.JitterMs = _rtcp.JitterMs;
+                    _stats.RttMs = rtt.HasValue ? Math.Round(rtt.Value, 1) : null;
+                    _stats.LatencyMs = rtt.HasValue ? Math.Round(rtt.Value / 2.0, 1) : null;
+                    snap = SerializeSnapshotLocked();
+                }
+                DispatchSnapshot(snap);
+
+                if (isLive && pc is not null)
+                    _rtcp.SendRemb(pc);
+
+                if (_control.IsOpen)
+                {
+                    _control.SendPing(Environment.TickCount64);
+                    if (rtt.HasValue)
+                        _control.SendTelemetry(Math.Round(rtt.Value, 1), Math.Round(rtt.Value / 2.0, 1));
+                }
             }
-            DispatchSnapshot(snap);
-
-            if (isLive && pc is not null)
-                _rtcp.SendRemb(pc);
-
-            if (_control.IsOpen)
+            catch (Exception ex)
             {
-                _control.SendPing(Environment.TickCount64);
-                if (rtt.HasValue)
-                    _control.SendTelemetry(Math.Round(rtt.Value, 1), Math.Round(rtt.Value / 2.0, 1));
+                AppLog.Warn($"[WebRTC] stats timer tick failed: {ex.Message}");
             }
         }, null, 1000, 1000));
     }
@@ -1462,7 +1519,7 @@ internal sealed class WebRtcReceiver : IDisposable
         return JsonSerializer.Serialize(snap, AppJsonContext.Default.SessionSnapshotDto);
     }
 
-    private void TeardownSession()
+    private void TeardownSession(bool deferPeerClose = false)
     {
         System.Threading.Timer? tStats;
         System.Threading.Timer? tCount;
@@ -1487,10 +1544,24 @@ internal sealed class WebRtcReceiver : IDisposable
         try { tReconn?.Dispose(); } catch { }
         try { tLan?.Dispose(); } catch { }
 
-        _control.Detach();
+        _control.Detach(deferClose: deferPeerClose);
         try { oldCts?.Cancel(); } catch { }
         try { oldCts?.Dispose(); } catch { }
-        try { oldPc?.close(); } catch { }
+
+        if (oldPc is not null)
+        {
+            if (deferPeerClose)
+            {
+                _ = Task.Run(() =>
+                {
+                    try { oldPc.close(); } catch { }
+                });
+            }
+            else
+            {
+                try { oldPc.close(); } catch { }
+            }
+        }
     }
 
     public void Dispose()

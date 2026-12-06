@@ -56,6 +56,7 @@ internal static class AppSettingsStore
             s.AccentColor = incoming.AccentColor;
             s.Language = incoming.Language;
             s.LangHintDismissed = incoming.LangHintDismissed;
+            s.OnboardingCompleted = incoming.OnboardingCompleted;
             s.WindowControlsSide = incoming.WindowControlsSide;
             s.WindowButtonStyle = incoming.WindowButtonStyle;
             s.WindowGlyphStyle = incoming.WindowGlyphStyle;
@@ -172,6 +173,7 @@ internal static class AppSettingsStore
         ThemePrimaryHex = s.ThemePrimaryHex,
         Language = s.Language,
         LangHintDismissed = s.LangHintDismissed,
+        OnboardingCompleted = s.OnboardingCompleted,
         WindowControlsSide = s.WindowControlsSide,
         WindowButtonStyle = s.WindowButtonStyle,
         WindowGlyphStyle = s.WindowGlyphStyle,

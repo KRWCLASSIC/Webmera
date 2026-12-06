@@ -58,6 +58,7 @@ interface QuickSettingsPopoverProps {
   phoneCaps: PhoneCapabilities | null
   paused: boolean
   updateBadge: boolean
+  languageOnly?: boolean
   anchorRef: React.RefObject<HTMLButtonElement | null>
   onClose: () => void
   onUpdateSettings: (patch: Partial<AppSettings>) => void
@@ -76,6 +77,7 @@ export function QuickSettingsPopover({
   phoneCaps,
   paused,
   updateBadge,
+  languageOnly = false,
   anchorRef,
   onClose,
   onUpdateSettings,
@@ -104,13 +106,28 @@ export function QuickSettingsPopover({
   } | null>(null)
 
   const updatePosition = useCallback(() => {
-    setRightPx(computeAnchorRight(anchorRef.current))
+    const next = computeAnchorRight(anchorRef.current)
+    setRightPx((prev) => (Math.abs(prev - next) >= 0.25 ? next : prev))
   }, [anchorRef])
 
   useLayoutEffect(() => {
     if (!open) return
     updatePosition()
-  }, [open, settings.windowControlsSide, settings.uiScale, updatePosition])
+  }, [open, settings.windowControlsSide, settings.windowButtonStyle, settings.uiScale, updatePosition])
+
+  useEffect(() => {
+    if (!open) return
+    const start = performance.now()
+    let rafId = 0
+    const tick = () => {
+      updatePosition()
+      if (performance.now() - start < 360) {
+        rafId = window.requestAnimationFrame(tick)
+      }
+    }
+    rafId = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [open, settings.windowControlsSide, settings.windowButtonStyle, updatePosition])
 
   const updateScrollHints = useCallback(() => {
     const el = scrollRef.current
@@ -348,24 +365,26 @@ export function QuickSettingsPopover({
         className="settings-popover-scroll"
         onScroll={updateScrollHints}
       >
-        <button
-          type="button"
-          tabIndex={-1}
-          className="popover-settings-btn"
-          onClick={() => {
-            onClose()
-            onOpenSettings()
-          }}
-        >
-          <span className="popover-nav-label">
-            <SettingsIcon size={17} />
-            <span>{t.settings}</span>
-          </span>
-          <span className="popover-nav-trailing">
-            {updateBadge && <span className="update-dot" aria-hidden="true" />}
-            <ChevronDownIcon size={18} className="chevron-right" />
-          </span>
-        </button>
+        {!languageOnly && (
+          <button
+            type="button"
+            tabIndex={-1}
+            className="popover-settings-btn"
+            onClick={() => {
+              onClose()
+              onOpenSettings()
+            }}
+          >
+            <span className="popover-nav-label">
+              <SettingsIcon size={17} />
+              <span>{t.settings}</span>
+            </span>
+            <span className="popover-nav-trailing">
+              {updateBadge && <span className="update-dot" aria-hidden="true" />}
+              <ChevronDownIcon size={18} className="chevron-right" />
+            </span>
+          </button>
+        )}
 
         <div className="popover-section">
           <span className="popover-label">{t.language}</span>
@@ -379,9 +398,11 @@ export function QuickSettingsPopover({
           />
         </div>
 
-        <div className="popover-divider" aria-hidden="true" />
+        {!languageOnly && (
+          <>
+            <div className="popover-divider" aria-hidden="true" />
 
-        <div className="popover-section">
+            <div className="popover-section">
           <span className="popover-label">{t.camera}</span>
 
           {showStandardTwoWay && (
@@ -684,6 +705,8 @@ export function QuickSettingsPopover({
             </span>
           </button>
         </div>
+          </>
+        )}
       </div>
 
       <div

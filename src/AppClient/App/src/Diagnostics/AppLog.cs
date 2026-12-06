@@ -13,6 +13,11 @@ internal static class AppLog
         "Webmera",
         "webmera.log");
 
+    public static string PrevLogPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Webmera",
+        "webmera.prev.log");
+
     public static void InitFresh()
     {
         lock (LockObj)
@@ -21,6 +26,10 @@ internal static class AppLog
             {
                 string? dir = Path.GetDirectoryName(LogPath);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                if (File.Exists(LogPath))
+                {
+                    try { File.Copy(LogPath, PrevLogPath, overwrite: true); } catch { }
+                }
                 File.WriteAllText(LogPath, $"=== Webmera session started {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} (PID {Environment.ProcessId}) ==={Environment.NewLine}");
             }
             catch { }

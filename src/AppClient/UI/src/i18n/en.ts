@@ -207,4 +207,16 @@ export const en: Translations = {
   aboutCreditReactVite: 'Desktop & mobile UI',
   aboutCreditMaterialSymbols: 'Rounded iconography',
   aboutCreditInnoSetup: 'Windows installer',
+
+  crashTitle: 'Webmera closed unexpectedly',
+  crashDesc:
+    'A redacted crash report was saved locally. Nothing is sent automatically — you can review it below or report it on GitHub.',
+  crashDetailsLabel: 'Crash log',
+  crashOpenLogs: 'Open logs',
+  crashReportGitHub: 'Report on GitHub',
+
+  onboardingTitle: 'Welcome to Webmera',
+  onboardingSubtitle: 'Set up how Webmera looks — you can change any of this anytime.',
+  onboardingWindowTitle: 'Window & language',
+  onboardingGetStarted: 'Get started',
 }

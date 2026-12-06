@@ -25,6 +25,7 @@ interface TitleBarProps {
   vcamStatus: VcamStatus
   vcamBusy: boolean
   updateBadge: boolean
+  onboardingMode?: boolean
   suggestedLanguage: LanguageCode | null
   appearanceButtonRef: React.RefObject<HTMLButtonElement | null>
   settingsButtonRef: React.RefObject<HTMLButtonElement | null>
@@ -48,6 +49,7 @@ export function TitleBar({
   vcamStatus,
   vcamBusy,
   updateBadge,
+  onboardingMode = false,
   suggestedLanguage,
   appearanceButtonRef,
   settingsButtonRef,
@@ -100,7 +102,7 @@ export function TitleBar({
 
       <div className="titlebar-right">
         <div className="titlebar-actions" data-no-drag="true">
-          {(vcamStatus === 'not_installed' || vcamStatus === 'update_required') && (
+          {!onboardingMode && (vcamStatus === 'not_installed' || vcamStatus === 'update_required') && (
             <button
               type="button"
               tabIndex={-1}
@@ -117,31 +119,35 @@ export function TitleBar({
             </button>
           )}
 
-          <button
-            type="button"
-            tabIndex={-1}
-            disabled={diagnosticsDisabled}
-            className={`m3-icon-btn ${diagnosticsOpen && !diagnosticsDisabled ? 'is-active' : ''}`}
-            onClick={onToggleDiagnostics}
-            title={t.diagnostics}
-            aria-label={t.diagnostics}
-            aria-pressed={diagnosticsOpen && !diagnosticsDisabled}
-          >
-            <ActivityIcon size={20} />
-          </button>
+          {!onboardingMode && (
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={diagnosticsDisabled}
+              className={`m3-icon-btn ${diagnosticsOpen && !diagnosticsDisabled ? 'is-active' : ''}`}
+              onClick={onToggleDiagnostics}
+              title={t.diagnostics}
+              aria-label={t.diagnostics}
+              aria-pressed={diagnosticsOpen && !diagnosticsDisabled}
+            >
+              <ActivityIcon size={20} />
+            </button>
+          )}
 
-          <button
-            ref={appearanceButtonRef}
-            type="button"
-            tabIndex={-1}
-            className={`m3-icon-btn ${appearanceOpen ? 'is-active' : ''}`}
-            onClick={onToggleAppearance}
-            title={t.appearance}
-            aria-label={t.appearance}
-            aria-expanded={appearanceOpen}
-          >
-            <PaletteIcon size={20} />
-          </button>
+          {!onboardingMode && (
+            <button
+              ref={appearanceButtonRef}
+              type="button"
+              tabIndex={-1}
+              className={`m3-icon-btn ${appearanceOpen ? 'is-active' : ''}`}
+              onClick={onToggleAppearance}
+              title={t.appearance}
+              aria-label={t.appearance}
+              aria-expanded={appearanceOpen}
+            >
+              <PaletteIcon size={20} />
+            </button>
+          )}
 
           <div className="titlebar-btn-wrap">
             <button
@@ -150,12 +156,14 @@ export function TitleBar({
               tabIndex={-1}
               className={`m3-icon-btn ${settingsOpen ? 'is-active' : ''}`}
               onClick={onToggleSettings}
-              title={t.quickSettings}
-              aria-label={t.quickSettings}
+              title={onboardingMode ? t.language : t.quickSettings}
+              aria-label={onboardingMode ? t.language : t.quickSettings}
               aria-expanded={settingsOpen}
             >
               <SettingsIcon size={20} />
-              {updateBadge && <span className="update-dot update-dot--titlebar" aria-hidden="true" />}
+              {!onboardingMode && updateBadge && (
+                <span className="update-dot update-dot--titlebar" aria-hidden="true" />
+              )}
             </button>
 
             {suggestedLanguage && (

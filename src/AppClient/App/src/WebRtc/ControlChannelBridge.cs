@@ -33,13 +33,27 @@ internal sealed class ControlChannelBridge
         dc.onopen += () =>
         {
             if (!isCurrentGeneration()) return;
-            onOpen();
+            try
+            {
+                onOpen();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("[ControlChannel] onopen callback failed", ex);
+            }
         };
 
         dc.onclose += () =>
         {
             if (!isCurrentGeneration()) return;
-            onClose();
+            try
+            {
+                onClose();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Error("[ControlChannel] onclose callback failed", ex);
+            }
         };
 
         dc.onmessage += (_, _, data) =>
@@ -51,14 +65,14 @@ internal sealed class ControlChannelBridge
                 if (msg?.Type is not null)
                     onMessage(msg);
             }
-            catch
+            catch (Exception ex)
             {
-                // Ignore malformed control packet
+                AppLog.Warn($"[ControlChannel] onmessage error: {ex.Message}");
             }
         };
     }
 
-    public void Detach()
+    public void Detach(bool deferClose = false)
     {
         RTCDataChannel? old;
         lock (_lock)
@@ -66,7 +80,16 @@ internal sealed class ControlChannelBridge
             old = _dc;
             _dc = null;
         }
-        try { old?.close(); } catch { }
+        if (old is null) return;
+        if (deferClose)
+        {
+            _ = Task.Run(() =>
+            {
+                try { old.close(); } catch { }
+            });
+            return;
+        }
+        try { old.close(); } catch { }
     }
 
     public bool SendQuality(string preset, bool lowLatency) =>

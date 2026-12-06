@@ -1,5 +1,6 @@
 import type {
   AppSettings,
+  CrashReport,
   HostState,
   LanguageCode,
   PhoneFacing,
@@ -217,6 +218,38 @@ export function openExternalUrl(url: string): void {
   }
 }
 
+export function dismissCrashReport(): void {
+  postJson({ cmd: 'dismissCrash' })
+}
+
+export function openLogsFolder(): void {
+  postJson({ cmd: 'openLogsFolder' })
+}
+
+export function triggerDebugCrash(reason?: string): void {
+  postJson(reason ? { cmd: 'debugCrash', reason } : { cmd: 'debugCrash' })
+}
+
+function parseCrashReport(raw: unknown): CrashReport | null {
+  if (!raw || typeof raw !== 'object') return null
+  const c = raw as Record<string, unknown>
+  const exceptionType = typeof c.exceptionType === 'string' ? c.exceptionType : ''
+  if (!exceptionType) return null
+  return {
+    occurredAtUtc: typeof c.occurredAtUtc === 'string' ? c.occurredAtUtc : '',
+    appVersion: typeof c.appVersion === 'string' ? c.appVersion : '',
+    osVersion: typeof c.osVersion === 'string' ? c.osVersion : '',
+    isPortable: Boolean(c.isPortable),
+    source: typeof c.source === 'string' ? c.source : '',
+    exceptionType,
+    message: typeof c.message === 'string' ? c.message : '',
+    stackTrace: typeof c.stackTrace === 'string' ? c.stackTrace : '',
+    logTail: typeof c.logTail === 'string' ? c.logTail : '',
+    issueUrl: typeof c.issueUrl === 'string' ? c.issueUrl : '',
+    crashLogPath: typeof c.crashLogPath === 'string' ? c.crashLogPath : '',
+  }
+}
+
 const VALID_VCAM_STATUS: VcamStatus[] = [
   'unsupported',
   'not_installed',
@@ -316,6 +349,7 @@ export function subscribeHostEvents(handlers: {
           defaultPcName: typeof parsed.defaultPcName === 'string' ? parsed.defaultPcName : '',
           pairedDevices,
           update: parseUpdateState(parsed.update),
+          pendingCrash: parseCrashReport(parsed.pendingCrash),
         })
       } else if (parsed.type === 'sessionState') {
         handlers.onSessionState(parsed as unknown as SessionSnapshot)

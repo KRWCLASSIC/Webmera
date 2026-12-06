@@ -44,6 +44,7 @@ internal sealed class MainForm : Form
     private bool _allowExit;
     private bool _vcamBusy;
     private bool _vcamPromptDismissed;
+    private CrashReportDto? _pendingCrash;
     private volatile bool _isHiddenInTray;
     private double _uiScale = 1.0;
     private Icon? _appIcon;
@@ -77,6 +78,9 @@ internal sealed class MainForm : Form
             isStreamActive: () => _receiver.IsLive,
             isHiddenInTray: () => _isHiddenInTray,
             requestExit: RequestExitFromAnyThread);
+        _pendingCrash = CrashReporter.LoadPendingCrash(_updater.IsPortable);
+        if (_pendingCrash is not null)
+            AppLog.Warn($"Pending crash report detected from {_pendingCrash.OccurredAtUtc}: {_pendingCrash.ExceptionType}");
         _webHost = new WebViewHost(this, isDev, enableDevTools);
         _webHost.SetDarkTheme(_isDarkTheme, savedSurface, savedPrimary);
         _webHost.SetZoomFactor(_uiScale);
@@ -628,6 +632,30 @@ internal sealed class MainForm : Form
                 case "openUrl":
                     OpenExternalUrlSafe(cmd.Url);
                     return;
+                case "dismissCrash":
+                    _pendingCrash = null;
+                    CrashReporter.ClearPendingCrash();
+                    PushHostState();
+                    return;
+                case "openLogsFolder":
+                    CrashReporter.OpenLogsFolder();
+                    return;
+                case "debugCrash":
+                    {
+                        string reason = string.IsNullOrWhiteSpace(cmd.Reason)
+                            ? "Simulated crash triggered from console via crash()."
+                            : cmd.Reason.Trim();
+                        AppLog.Warn($"[Debug] Triggering simulated crash: {reason}");
+                        // Run on an unguarded thread so the real AppDomain.UnhandledException path fires,
+                        // writes crash.log + crash-pending.json, cleans up the tray icon, and terminates.
+                        var crashThread = new Thread(() => throw new InvalidOperationException(reason))
+                        {
+                            Name = "Webmera.SimulatedCrash",
+                            IsBackground = false,
+                        };
+                        crashThread.Start();
+                    }
+                    return;
             }
         }
         catch (Exception ex)
@@ -870,6 +898,7 @@ internal sealed class MainForm : Form
             DefaultPcName = _pairings.DefaultPcName,
             PairedDevices = _pairings.GetUiDevices(),
             Update = _updater.GetSnapshot(),
+            PendingCrash = _pendingCrash,
             Settings = AppSettingsStore.GetSnapshot(),
         };
         string json = JsonSerializer.Serialize(dto, AppJsonContext.Default.HostStateDto);

@@ -22,6 +22,7 @@ export interface AppSettings {
   accentColor: string
   language: LanguageCode
   langHintDismissed: boolean
+  onboardingCompleted: boolean
   windowControlsSide: WindowControlsSide
   windowButtonStyle: WindowButtonStyle
   windowGlyphStyle: WindowGlyphStyle

@@ -72,7 +72,7 @@ function buildStatusCardSvgDocument(
           display: flex;
           align-items: center;
           justify-content: center;
-          font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Meiryo", system-ui, sans-serif;
+          font-family: "Segoe UI", "Meiryo", system-ui, sans-serif;
           -webkit-font-smoothing: antialiased;
         }
         .content {

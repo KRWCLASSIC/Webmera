@@ -52,12 +52,20 @@ internal static class Program
                 enableDevTools);
             AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             {
-                AppLog.Error("AppDomain.UnhandledException", e.ExceptionObject as Exception);
+                var ex = e.ExceptionObject as Exception;
+                AppLog.Error("AppDomain.UnhandledException", ex);
+                CrashReporter.WriteCrashReport("UnhandledException", ex, e.ExceptionObject?.ToString());
                 mainForm.CleanupTrayIconSafe();
             };
             Application.ThreadException += (_, e) =>
             {
                 AppLog.Error("Application.ThreadException", e.Exception);
+                CrashReporter.WriteCrashReport("UIThreadException", e.Exception);
+            };
+            TaskScheduler.UnobservedTaskException += (_, e) =>
+            {
+                AppLog.Error("TaskScheduler.UnobservedTaskException", e.Exception);
+                e.SetObserved();
             };
 
             AppLog.Info("Entering Application.Run(mainForm)");
@@ -68,6 +76,7 @@ internal static class Program
         catch (Exception ex)
         {
             AppLog.Error("Fatal startup exception", ex);
+            CrashReporter.WriteCrashReport("FatalStartup", ex);
             return 1;
         }
     }

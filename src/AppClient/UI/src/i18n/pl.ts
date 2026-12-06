@@ -207,4 +207,16 @@ export const pl: Translations = {
   aboutCreditReactVite: 'Interfejs aplikacji',
   aboutCreditMaterialSymbols: 'Ikony Material Symbols',
   aboutCreditInnoSetup: 'Instalator Windows',
+
+  crashTitle: 'Webmera została nieoczekiwanie zamknięta',
+  crashDesc:
+    'Zanonimizowany raport awarii został zapisany lokalnie. Nic nie jest wysyłane automatycznie — możesz go przejrzeć poniżej lub zgłosić na GitHubie.',
+  crashDetailsLabel: 'Dziennik awarii',
+  crashOpenLogs: 'Otwórz logi',
+  crashReportGitHub: 'Zgłoś na GitHubie',
+
+  onboardingTitle: 'Witaj w Webmera',
+  onboardingSubtitle: 'Dostosuj wygląd aplikacji — możesz to zmienić w dowolnym momencie.',
+  onboardingWindowTitle: 'Okno i język',
+  onboardingGetStarted: 'Rozpocznij',
 }

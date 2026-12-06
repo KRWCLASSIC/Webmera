@@ -207,4 +207,16 @@ export const es: Translations = {
   aboutCreditReactVite: 'Interfaz web y escritorio',
   aboutCreditMaterialSymbols: 'Iconografía redondeada',
   aboutCreditInnoSetup: 'Instalador de Windows',
+
+  crashTitle: 'Webmera se cerró inesperadamente',
+  crashDesc:
+    'Se guardó un informe redactado localmente. No se envía nada automáticamente — puedes revisarlo abajo o reportarlo en GitHub.',
+  crashDetailsLabel: 'Registro de fallo',
+  crashOpenLogs: 'Abrir registros',
+  crashReportGitHub: 'Reportar en GitHub',
+
+  onboardingTitle: 'Bienvenido a Webmera',
+  onboardingSubtitle: 'Personaliza cómo se ve Webmera — puedes cambiarlo en cualquier momento.',
+  onboardingWindowTitle: 'Ventana e idioma',
+  onboardingGetStarted: 'Empezar',
 }

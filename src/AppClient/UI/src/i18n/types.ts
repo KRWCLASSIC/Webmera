@@ -213,4 +213,17 @@ export interface Translations {
   aboutCreditReactVite: string
   aboutCreditMaterialSymbols: string
   aboutCreditInnoSetup: string
+
+  // Crash reporter modal
+  crashTitle: string
+  crashDesc: string
+  crashDetailsLabel: string
+  crashOpenLogs: string
+  crashReportGitHub: string
+
+  // First-boot onboarding
+  onboardingTitle: string
+  onboardingSubtitle: string
+  onboardingWindowTitle: string
+  onboardingGetStarted: string
 }

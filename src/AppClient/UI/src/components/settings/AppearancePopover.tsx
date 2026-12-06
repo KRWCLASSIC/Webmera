@@ -348,20 +348,20 @@ export function AppearancePopover({
                 type="button"
                 tabIndex={-1}
                 className={`accent-swatch accent-swatch--custom ${isCustomActive || customPortalOpen ? 'is-selected' : ''}`}
+                style={
+                  isCustomActive
+                    ? ({
+                        '--core-bg': activeTokens.primary,
+                        color: activeTokens.onPrimary,
+                      } as React.CSSProperties)
+                    : undefined
+                }
                 aria-label={t.customColor}
                 aria-expanded={customPortalOpen}
                 title={t.customColor}
                 onClick={() => setCustomPortalOpen((prev) => !prev)}
               >
-                <span
-                  className="accent-swatch-custom-core"
-                  style={{
-                    background: isCustomActive ? activeTokens.primary : undefined,
-                    color: isCustomActive ? activeTokens.onPrimary : undefined,
-                  }}
-                >
-                  {isCustomActive && <CheckIcon size={11} />}
-                </span>
+                {isCustomActive && <CheckIcon size={11} />}
               </button>
             </div>
           </div>

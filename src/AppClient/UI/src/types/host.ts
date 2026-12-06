@@ -40,6 +40,20 @@ export interface PairedDevice {
   lastSeen: string
 }
 
+export interface CrashReport {
+  occurredAtUtc: string
+  appVersion: string
+  osVersion: string
+  isPortable: boolean
+  source: string
+  exceptionType: string
+  message: string
+  stackTrace: string
+  logTail: string
+  issueUrl: string
+  crashLogPath: string
+}
+
 export interface HostState {
   maximized: boolean
   focused: boolean
@@ -56,4 +70,5 @@ export interface HostState {
   defaultPcName: string
   pairedDevices: PairedDevice[]
   update: UpdateState
+  pendingCrash: CrashReport | null
 }

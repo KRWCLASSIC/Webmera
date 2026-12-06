@@ -154,6 +154,7 @@ internal sealed class AppSettingsDto
     public string ThemePrimaryHex { get; set; } = "";
     public string Language { get; set; } = "en";
     public bool LangHintDismissed { get; set; }
+    public bool OnboardingCompleted { get; set; }
     public string WindowControlsSide { get; set; } = "right";
     public string WindowButtonStyle { get; set; } = "mac";
     public string WindowGlyphStyle { get; set; } = "windows";
@@ -228,6 +229,21 @@ internal sealed class GitHubReleaseDto
     public List<GitHubAssetDto>? Assets { get; set; }
 }
 
+internal sealed class CrashReportDto
+{
+    public string OccurredAtUtc { get; set; } = "";
+    public string AppVersion { get; set; } = "";
+    public string OsVersion { get; set; } = "";
+    public bool IsPortable { get; set; }
+    public string Source { get; set; } = "";
+    public string ExceptionType { get; set; } = "";
+    public string Message { get; set; } = "";
+    public string StackTrace { get; set; } = "";
+    public string LogTail { get; set; } = "";
+    public string IssueUrl { get; set; } = "";
+    public string CrashLogPath { get; set; } = "";
+}
+
 internal sealed class HostStateDto
 {
     public string Type { get; set; } = "hostState";
@@ -246,6 +262,7 @@ internal sealed class HostStateDto
     public string DefaultPcName { get; set; } = "";
     public List<PairedDeviceDto> PairedDevices { get; set; } = [];
     public UpdateStateDto Update { get; set; } = new();
+    public CrashReportDto? PendingCrash { get; set; }
     public AppSettingsDto Settings { get; set; } = new();
 }
 
@@ -304,6 +321,7 @@ internal sealed class UiCommandDto
     public string? Schedule { get; set; }
     public bool? AutoInstall { get; set; }
     public string? Url { get; set; }
+    public string? Reason { get; set; }
     public AppSettingsDto? Settings { get; set; }
 }
 
@@ -319,6 +337,7 @@ internal sealed class UiCommandDto
 [JsonSerializable(typeof(HostStateDto))]
 [JsonSerializable(typeof(AppSettingsDto))]
 [JsonSerializable(typeof(UpdateStateDto))]
+[JsonSerializable(typeof(CrashReportDto))]
 [JsonSerializable(typeof(GitHubReleaseDto))]
 [JsonSerializable(typeof(GitHubAssetDto))]
 [JsonSerializable(typeof(ControlMsgDto))]

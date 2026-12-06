@@ -71,6 +71,52 @@ export function readCurrentZoom(track: MediaStreamTrack): number | null {
   }
 }
 
+export async function applyZoomConstraint(
+  track: MediaStreamTrack,
+  zoom: number,
+): Promise<boolean> {
+  try {
+    await track.applyConstraints({ zoom } as TorchConstraintSet)
+    const cur = readCurrentZoom(track)
+    if (cur === null || Math.abs(cur - zoom) < 0.08) return true
+  } catch {
+    // Try legacy advanced constraint shape below
+  }
+  try {
+    await track.applyConstraints({ advanced: [{ zoom } as TorchConstraintSet] })
+    const cur = readCurrentZoom(track)
+    return cur === null || Math.abs(cur - zoom) < 0.08
+  } catch {
+    return false
+  }
+}
+
+const AUX_REAR_LABEL_RE =
+  /\b(ultra\s*-?\s*wide|ultrawide|0\.[4-8]\s*[x×]?|macro|tele(?:photo)?|depth|tof|mono(?:chrome)?|bokeh|infrared|aux(?:iliary)?)\b/i
+
+export function isAuxiliaryRearLabel(label: string): boolean {
+  return AUX_REAR_LABEL_RE.test(label)
+}
+
+/** Lower score = more likely the standard 1x main rear camera. */
+export function scoreRearLensPriority(label: string): number {
+  const lower = label.toLowerCase().trim()
+  if (!lower) return 10
+  if (AUX_REAR_LABEL_RE.test(lower)) return 100
+  // Android Camera2: camera2 0, facing back is the primary 1x rear sensor
+  if (/\bcamera2?\s*0\b/.test(lower)) return 0
+  // iOS / OEM explicit main rear camera ("Back Wide Camera" on iOS is 1x; "Ultra Wide" is already penalized above)
+  if (/^(back|rear)\s+(camera|wide(\s+angle)?\s+camera)?$/i.test(lower)) return 1
+  if (/\b(main|primary|standard)\b/.test(lower)) return 1
+  // Other numbered Camera2 rear sensors (e.g. camera2 2, facing back = ultrawide/macro/tele)
+  const camNum = lower.match(/\bcamera2?\s*(\d+)\b/)
+  if (camNum) {
+    const idx = Number.parseInt(camNum[1], 10)
+    if (Number.isFinite(idx)) return 10 + idx
+  }
+  return 5
+}
+
 const OPTICAL_ZOOM_MARKER = '::zoom:'
 
 export function makeZoomLensId(baseDeviceId: string, zoom: number): string {
@@ -151,9 +197,16 @@ export async function enumerateCameraLenses(
       rawLenses.push({ id: d.deviceId, label, facing })
     }
 
-    // Order cleanly: rear lenses first, front lenses second, external/unknown cameras last
+    // Order cleanly: primary 1x rear lens first, auxiliary rear lenses next, front lenses, then external/unknown
     const rank = (f: FacingMode | null) => (f === 'environment' ? 0 : f === 'user' ? 1 : 2)
-    rawLenses.sort((a, b) => rank(a.facing) - rank(b.facing))
+    rawLenses.sort((a, b) => {
+      const rDiff = rank(a.facing) - rank(b.facing)
+      if (rDiff !== 0) return rDiff
+      if (a.facing === 'environment' && b.facing === 'environment') {
+        return scoreRearLensPriority(a.label) - scoreRearLensPriority(b.label)
+      }
+      return 0
+    })
 
     // Many Android phones (Camera2 logical multi-camera HAL) expose 0.5x/0.6x ultrawide via
     // track.getCapabilities().zoom.min < 1 instead of a separate videoinput device.

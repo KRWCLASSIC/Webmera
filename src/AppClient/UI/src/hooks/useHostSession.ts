@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  dismissCrashReport,
   dismissVirtualCameraPrompt,
   ensureSessionStarted,
   isWebViewHost,
@@ -51,6 +52,7 @@ const INITIAL_HOST_STATE: HostState = {
     showBadge: false,
     isPortable: false,
   },
+  pendingCrash: null,
 }
 
 const INITIAL_SESSION: SessionSnapshot = {
@@ -236,6 +238,11 @@ export function useHostSession({
     dismissVirtualCameraPrompt()
   }, [])
 
+  const dismissPendingCrash = useCallback(() => {
+    setHostState((prev) => (prev.pendingCrash ? { ...prev, pendingCrash: null } : prev))
+    dismissCrashReport()
+  }, [])
+
   return {
     hostState,
     session,
@@ -244,6 +251,7 @@ export function useHostSession({
     vcamModalOpen,
     setVcamModalOpen,
     dismissVcamModal,
+    dismissPendingCrash,
     updateAutoStart,
     updateCloseToTray,
     updateUpdatePrefs,

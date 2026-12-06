@@ -94,3 +94,147 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* Crash Report Modal — Borderless M3 Tonal Dialog */
+.crash-dialog-scrim {
+  z-index: 95;
+}
+
+.crash-dialog {
+  max-width: 520px;
+  max-height: min(560px, calc(100vh - 64px));
+  gap: 14px;
+}
+
+.crash-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.crash-dialog-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  flex-shrink: 0;
+}
+
+.crash-dialog-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.crash-dialog-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.crash-dialog-meta {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crash-dialog-desc {
+  font-size: 13.5px;
+  line-height: 1.48;
+}
+
+.crash-summary-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  background: var(--md-sys-color-surface-container);
+  font-family: var(--font-mono);
+  user-select: text;
+}
+
+.crash-summary-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-sys-color-error);
+}
+
+.crash-summary-msg {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface);
+  overflow-wrap: anywhere;
+}
+
+.crash-log-block {
+  min-height: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.crash-log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.crash-log-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.crash-log-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.crash-log-pre {
+  margin: 0;
+  flex: 1 1 auto;
+  min-height: 120px;
+  max-height: 196px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  border-radius: var(--r-lg);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.crash-log-pre::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.crash-log-pre::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--r-full);
+}
+
+.crash-log-pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.crash-dialog-actions {
+  margin-top: 6px;
+}
