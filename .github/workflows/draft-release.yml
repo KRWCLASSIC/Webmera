@@ -8,7 +8,12 @@ on:
         required: false
         default: ''
       prerelease:
-        description: 'Mark draft as pre-release'
+        description: 'Mark release as pre-release'
+        required: false
+        default: false
+        type: boolean
+      auto_publish:
+        description: 'Auto-publish release immediately (skip draft)'
         required: false
         default: false
         type: boolean
@@ -183,7 +188,7 @@ jobs:
           if-no-files-found: error
 
   create-draft-release:
-    name: Create draft release
+    name: Create release
     needs: [prepare, build-windows, build-linux]
     runs-on: ubuntu-latest
 
@@ -233,12 +238,12 @@ jobs:
           path: release_assets/*
           retention-days: 90
 
-      - name: Create draft release on GitHub
+      - name: Create release on GitHub
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: ${{ needs.prepare.outputs.title }}
-          draft: true
+          draft: ${{ !inputs.auto_publish }}
           prerelease: ${{ inputs.prerelease }}
           files: release_assets/*
           body_path: release_body.md
