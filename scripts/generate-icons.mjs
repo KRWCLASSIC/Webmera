@@ -10,6 +10,10 @@ const FAVICON_TARGETS = [
   resolve(ROOT, 'src', 'WebClient', 'UI', 'public', 'favicon.svg'),
   resolve(ROOT, 'src', 'AppClient', 'UI', 'public', 'favicon.svg'),
 ]
+const WEB_PNG_TARGETS = [
+  { path: resolve(ROOT, 'src', 'WebClient', 'UI', 'public', 'og-icon.png'), size: 512 },
+  { path: resolve(ROOT, 'src', 'WebClient', 'UI', 'public', 'apple-touch-icon.png'), size: 180 },
+]
 
 const ICO_SIZES = [16, 24, 32, 48, 64, 128, 256]
 const DARK_BG = '#a8c7fa'
@@ -84,4 +88,13 @@ for (const target of FAVICON_TARGETS) {
   mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, adaptiveSvg, 'utf8')
   console.log(`Synced ${target}`)
+}
+
+for (const { path, size } of WEB_PNG_TARGETS) {
+  const resvg = new Resvg(icoSvg, {
+    fitTo: { mode: 'width', value: size },
+  })
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, Buffer.from(resvg.render().asPng()))
+  console.log(`Generated ${path} (${size} px)`)
 }
