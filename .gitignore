@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build outputs & centralized C# artifacts
+.temp/
+dist/
+bin/
+obj/
+src/*/UI/dist/
+src/WebClient/API/wwwroot/
+
+# Caches & logs
+.vite/
+*.tsbuildinfo
+*.log
+*.user
+*.suo
+
+# Local config & secrets
+webmera.json
+.env
+.env.*
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/
+.idea/

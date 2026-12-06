@@ -1,0 +1,601 @@
+/* Home View — Compact Mobile Camera Layout + Wide Desktop PC Homepage */
+.home-main {
+  flex: 1;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hero-title {
+  margin: 0;
+  font-size: clamp(23px, 6vw, 26px);
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.hero-subtitle {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.home-primary-btn {
+  height: 50px;
+  font-size: 15.5px;
+}
+
+.guide-steps {
+  margin: 0;
+  padding: 16px 18px 16px 36px;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.guide-steps li::marker {
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+}
+
+.guide-steps strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+}
+
+/* Desktop App Card (Mobile view) */
+.download-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.download-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.download-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-heading {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.download-meta {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.card-desc {
+  margin: -4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.download-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.download-hint--copy {
+  padding: 10px 10px 10px 16px;
+}
+
+.download-hint strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+}
+
+.download-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-lg);
+  background: var(--md-sys-color-surface-container-high);
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  animation: fade-up 160ms var(--ease-decel);
+}
+
+/* Saved Paired PCs Card (1-tap reconnect) */
+.paired-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 16px;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.paired-notice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.saved-pcs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.saved-pcs-titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.saved-pcs-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.022em;
+}
+
+.saved-pcs-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.saved-pc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.saved-pc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 10px 13px 16px;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.saved-pc-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.saved-pc-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-pc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.saved-pc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-on-surface-variant);
+  opacity: 0.55;
+  flex-shrink: 0;
+}
+
+.saved-pc-status--online {
+  color: var(--md-sys-color-live);
+}
+
+.saved-pc-status--online .saved-pc-dot {
+  background: currentColor;
+  opacity: 1;
+}
+
+.saved-pc-status--busy {
+  color: var(--md-sys-color-warn);
+}
+
+.saved-pc-status--busy .saved-pc-dot {
+  background: currentColor;
+  opacity: 1;
+}
+
+.saved-pc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.saved-pc-connect {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.saved-pc-forget {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.saved-pcs-footer {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Wide Desktop PC Homepage (Flat M3 Hero + 3-Step Horizontal Row) */
+.site-header--wide {
+  max-width: 980px;
+  height: 68px;
+  padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+}
+
+.pc-home-main {
+  flex: 1;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px max(24px, env(safe-area-inset-right)) 32px max(24px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 44px;
+  animation: fade-up 220ms var(--ease-decel);
+}
+
+.pc-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.pc-hero-title {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 44px);
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--md-sys-color-on-surface);
+}
+
+.pc-hero-lead {
+  margin: 0;
+  font-size: clamp(15px, 1.8vw, 17px);
+  line-height: 1.55;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 540px;
+}
+
+.pc-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.pc-cta-btn {
+  height: 50px;
+  padding: 0 26px;
+  font-size: 15px;
+}
+
+.pc-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.pc-status-pill svg {
+  color: var(--md-sys-color-primary);
+}
+
+.pc-hero-meta {
+  margin: 0;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.88;
+}
+
+.pc-download-note {
+  margin-top: 2px;
+  max-width: 480px;
+}
+
+.pc-steps-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pc-section-heading {
+  margin: 0;
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pc-steps-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pc-step-card {
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container);
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pc-step-num {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.pc-step-title {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--md-sys-color-on-surface);
+}
+
+.pc-step-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.52;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pc-step-desc strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+}
+
+@media (max-width: 739px) {
+  .pc-home-main {
+    gap: 32px;
+    padding-top: 12px;
+  }
+
+  .pc-steps-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .pc-step-card {
+    padding: 18px 20px;
+  }
+}
+
+/* Subtle Footer — Device Type Override */
+.home-footer {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 8px max(20px, env(safe-area-inset-right)) 22px max(20px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.home-footer--wide {
+  max-width: 980px;
+  padding: 8px max(24px, env(safe-area-inset-right)) 26px max(24px, env(safe-area-inset-left));
+}
+
+.device-switch-label {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 68%, transparent);
+}
+
+.device-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.device-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 88%, transparent);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard);
+}
+
+.device-select-trigger:hover,
+.device-select-trigger.is-open {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
+.device-select-chevron {
+  opacity: 0.72;
+  transition: transform 180ms var(--ease-standard);
+}
+
+.device-select-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.device-select-menu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  z-index: 40;
+  min-width: 176px;
+  padding: 5px;
+  border-radius: var(--r-lg);
+  background: var(--md-sys-color-surface-container-high);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: device-menu-in 140ms var(--ease-decel);
+}
+
+@keyframes device-menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+.device-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  border-radius: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  text-align: left;
+  transition:
+    background-color 130ms var(--ease-standard),
+    color 130ms var(--ease-standard);
+}
+
+.device-select-option:hover:not(.is-selected) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 7%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.device-select-option.is-selected {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 500;
+}
+
+.device-select-check {
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.is-spinning {
+  animation: spin 0.8s linear infinite;
+}
+
+.home-main button:focus-visible,
+.home-main a:focus-visible,
+.pc-home-main button:focus-visible,
+.pc-home-main a:focus-visible,
+.device-select-trigger:focus-visible,
+.device-select-option:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-home-main,
+  .device-select-menu,
+  .is-spinning {
+    animation: none;
+  }
+}

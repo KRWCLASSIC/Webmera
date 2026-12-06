@@ -1,0 +1,26 @@
+{
+  "name": "webmera",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "src/WebClient/UI",
+    "src/AppClient/UI"
+  ],
+  "scripts": {
+    "help": "node scripts/build.mjs help",
+    "build": "node scripts/build.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "clean": "node scripts/clean.mjs",
+    "clear": "node scripts/clear.mjs"
+  },
+  "scripts-info": {
+    "help": "Show all available scripts, targets, and build options",
+    "build": "Unified builder: npm run build -- [os:windows|linux|all] [target:all|appclient|webclient|app|api|ui|backend|installer] [conf:release|debug|all]",
+    "icons": "Generate assets/webmera.ico and sync adaptive favicons from assets/webmera-logo.svg",
+    "clean": "Remove dist/, bin/, and frontend dist outputs while keeping obj/ and node_modules/ warm",
+    "clear": "Deep-wipe all build outputs, C# obj/ caches, WSL cache, and node_modules/"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

@@ -1,0 +1,132 @@
+name: Build & Check
+
+on:
+  push:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'LICENSE'
+  pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'README.md'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows (app, server, installer)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') -and -not (Test-Path 'C:\Program Files\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --no-progress
+          }
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows release targets
+        run: npm run build -- os:windows target:all conf:release
+
+      - name: Upload Windows Setup installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Webmera-win-x64-Setup
+          path: dist/release/installer/*.exe
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Windows portable binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: Webmera-win-x64-portable
+          path: dist/release/app/Webmera.exe
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload Windows server
+        uses: actions/upload-artifact@v4
+        with:
+          name: Webmera-server-win-x64
+          path: dist/release/server/win-x64
+          retention-days: 14
+          if-no-files-found: error
+
+  build-linux:
+    name: Build & smoke-test Linux server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install NativeAOT prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Linux server release
+        run: npm run build -- os:linux target:webclient conf:release
+
+      - name: Smoke-test Linux server binary
+        run: |
+          ./dist/release/server/linux-x64/Webmera.Api.elf &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:5080/ | grep -qi "Webmera"; then
+              echo "Linux server responded with web client index."
+              exit 0
+            fi
+            sleep 0.5
+          done
+          echo "error: Webmera.Api.elf failed to serve index page within 10s" >&2
+          exit 1
+
+      - name: Upload Linux server
+        uses: actions/upload-artifact@v4
+        with:
+          name: Webmera-server-linux-x64
+          path: dist/release/server/linux-x64
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,648 @@
+/* Pairing Card — Horizontal Desktop M3 Card */
+.pairing-shell {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pairing-card {
+  width: 100%;
+  max-width: 650px;
+  padding: 28px;
+  border-radius: var(--r-xl);
+  background: var(--md-sys-color-surface-container);
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  animation: fade-up 200ms var(--ease-decel);
+}
+
+.pairing-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.pairing-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: left;
+}
+
+.qr-well {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  border-radius: var(--r-lg-inc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.qr-well--qr {
+  padding: 12px;
+  background: #ffffff;
+}
+
+.qr-well--plain {
+  padding: 0;
+  background: transparent;
+}
+
+.qr-svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+}
+
+.qr-empty-loading {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-full);
+  border: 3px solid color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+  border-top-color: var(--md-sys-color-primary);
+  animation: qr-spin 0.8s linear infinite;
+}
+
+@keyframes qr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.qr-state {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 20px;
+  text-align: center;
+}
+
+.qr-state--error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.ttl-track {
+  width: 236px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-surface-container-highest);
+  overflow: hidden;
+  transition: opacity 180ms var(--ease-standard);
+}
+
+.ttl-track.is-muted {
+  opacity: 0.42;
+}
+
+.ttl-fill {
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-primary);
+  transition:
+    width 240ms linear,
+    background-color 180ms var(--ease-standard);
+}
+
+.ttl-track.is-muted .ttl-fill {
+  background: var(--md-sys-color-outline);
+}
+
+.pairing-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pairing-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--md-sys-color-on-surface);
+}
+
+.pairing-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pairing-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pairing-steps strong {
+  color: var(--md-sys-color-on-surface);
+  font-weight: 500;
+}
+
+.pairing-ttl {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 0.85;
+  transition: opacity 180ms var(--ease-standard);
+}
+
+.pairing-ttl.is-muted {
+  opacity: 0.5;
+}
+
+/* Subtle floating bottom hint when at least one phone is already paired */
+.pairing-hint-wrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 18px;
+  display: flex;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+  animation: pairing-hint-in 240ms var(--ease-decel);
+}
+
+.pairing-hint-wrap.is-exiting {
+  animation: pairing-hint-out 180ms var(--ease-standard) forwards;
+}
+
+@keyframes pairing-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pairing-hint-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.pairing-hint-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 5px 5px 5px 14px;
+  border-radius: var(--r-full);
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.pairing-hint-icon {
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.pairing-hint-close {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: var(--r-full);
+  color: var(--md-sys-color-on-surface-variant);
+  flex-shrink: 0;
+  transition:
+    background-color 140ms var(--ease-standard),
+    color 140ms var(--ease-standard);
+}
+
+.pairing-hint-ring {
+  width: 26px;
+  height: 26px;
+  display: block;
+  pointer-events: none;
+}
+
+.pairing-hint-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--md-sys-color-on-surface) 9%, transparent);
+  stroke-width: 1.5;
+}
+
+.pairing-hint-ring-fill {
+  fill: none;
+  stroke: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 42%, transparent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 72.26;
+  stroke-dashoffset: 0;
+  animation: pairing-hint-ring 8s linear 240ms forwards;
+}
+
+.pairing-hint-x {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.pairing-hint-pill:hover .pairing-hint-ring-fill {
+  animation-play-state: paused;
+}
+
+@keyframes pairing-hint-ring {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 72.26;
+  }
+}
+
+.pairing-hint-close:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.pairing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Live Video Stage — Tight top alignment right under titlebar */
+.video-stage {
+  position: absolute;
+  inset: 0 12px 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-stage.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.video-stage.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 220ms var(--ease-standard);
+}
+
+.video-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--r-xl);
+  background: var(--camera-stage-bg);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 220ms var(--ease-standard);
+}
+
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: var(--camera-stage-bg);
+  transform-origin: center center;
+  transition:
+    transform 220ms var(--ease-standard),
+    filter 280ms var(--ease-standard),
+    background-color 220ms var(--ease-standard);
+}
+
+.camera-video.is-dimmed {
+  filter: brightness(0.4) blur(3px);
+}
+
+.camera-video.is-sideways {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Floating M3 Camera Control Dock */
+.floating-dock {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 86%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: var(--md-sys-shadow-dock);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease-standard),
+    transform 200ms var(--ease-decel);
+}
+
+.floating-dock.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+
+.dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-full);
+  color: var(--md-sys-color-on-surface);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard);
+}
+
+.dock-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 11%, transparent);
+}
+
+.dock-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dock-btn.is-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.dock-btn--danger {
+  color: var(--md-sys-color-error);
+}
+.dock-btn--danger:hover {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.dock-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 14%, transparent);
+}
+
+/* M3 Reconnecting Scrim — Darkened preview stays visible behind circular spinner & countdown */
+.reconnect-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: rgba(7, 8, 11, 0.34);
+  animation: reconnect-fade 200ms var(--ease-decel);
+}
+
+@keyframes reconnect-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.m3-progress-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m3-progress-svg {
+  width: 64px;
+  height: 64px;
+  animation: m3-ring-rotate 1.4s linear infinite;
+}
+
+.m3-progress-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 4;
+}
+
+.m3-progress-indicator {
+  fill: none;
+  stroke: var(--md-sys-color-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 150.8;
+  stroke-dashoffset: 108;
+  animation: m3-ring-dash 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes m3-ring-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes m3-ring-dash {
+  0% {
+    stroke-dashoffset: 136;
+  }
+  50% {
+    stroke-dashoffset: 54;
+  }
+  100% {
+    stroke-dashoffset: 136;
+  }
+}
+
+.m3-progress-timer {
+  position: absolute;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f4fa;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+
+.reconnect-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.reconnect-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #f1f4fa;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+.reconnect-hint {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(228, 231, 239, 0.78);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.reconnect-end-btn {
+  margin-top: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 84%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--md-sys-color-error);
+}
+
+.reconnect-end-btn:hover {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+/* Disconnected / Network mismatch overlay */
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 12, 16, 0.58);
+  backdrop-filter: blur(8px);
+  animation: reconnect-fade 200ms var(--ease-decel);
+}
+
+.overlay-card {
+  width: 100%;
+  padding: 28px 24px;
+  border-radius: var(--r-xl);
+  background: var(--md-sys-color-surface-container);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 390px;
+  box-shadow: var(--md-sys-shadow-popover);
+}
+
+.overlay-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-lg-inc);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.overlay-icon--error {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.overlay-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.overlay-desc {
+  margin: -6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant);
+  max-width: 330px;
+}
+
+.overlay-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.overlay-btn {
+  width: 100%;
+  height: 44px;
+}
+
+.overlay-hint {
+  margin: 2px 0 -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.overlay-hint-icon {
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}

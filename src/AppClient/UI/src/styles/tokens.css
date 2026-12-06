@@ -1,0 +1,87 @@
+/* Authentic Material Design 3 Tonal Token System — Borderless Surface Hierarchy */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-sys-color-surface: #121318;
+  --md-sys-color-surface-container-lowest: #0d0e13;
+  --md-sys-color-surface-container-low: #191b22;
+  --md-sys-color-surface-container: #20232c;
+  --md-sys-color-surface-container-high: #2a2e39;
+  --md-sys-color-surface-container-highest: #353a47;
+
+  --md-sys-color-on-surface: #e4e7ef;
+  --md-sys-color-on-surface-variant: #a2a9ba;
+  --md-sys-color-outline: #737b8e;
+
+  --md-sys-color-primary: #a8c7fa;
+  --md-sys-color-on-primary: #062e6f;
+  --md-sys-color-primary-container: #1f3c6e;
+  --md-sys-color-on-primary-container: #d3e3fd;
+
+  --md-sys-color-secondary-container: #2d3548;
+  --md-sys-color-on-secondary-container: #dce6fa;
+
+  --md-sys-color-live: #81c995;
+  --md-sys-color-warn: #f6c967;
+
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-error: #601410;
+  --md-sys-color-error-container: #4a1e1c;
+  --md-sys-color-on-error-container: #f9dedc;
+
+  --md-sys-shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --md-sys-shadow-dock: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --camera-stage-bg: var(--md-sys-color-surface-container-lowest);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --md-sys-color-surface: #f8f9fc;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f1f4fa;
+  --md-sys-color-surface-container: #e9eef6;
+  --md-sys-color-surface-container-high: #dfe6f2;
+  --md-sys-color-surface-container-highest: #d4dce9;
+
+  --md-sys-color-on-surface: #181c24;
+  --md-sys-color-on-surface-variant: #565f71;
+  --md-sys-color-outline: #798294;
+
+  --md-sys-color-primary: #0b57d0;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d3e3fd;
+  --md-sys-color-on-primary-container: #041e49;
+
+  --md-sys-color-secondary-container: #d6e2f8;
+  --md-sys-color-on-secondary-container: #132544;
+
+  --md-sys-color-live: #1e8e3e;
+  --md-sys-color-warn: #b06000;
+
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+
+  --md-sys-shadow-popover: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.08);
+  --md-sys-shadow-dock: 0 10px 28px rgba(15, 23, 42, 0.22);
+  --camera-stage-bg: #0a0a0a;
+}
+
+:root {
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-lg-inc: 20px;
+  --r-xl: 28px;
+  --r-full: 9999px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+
+  --font-sans: 'Roboto', 'Google Sans Flex', 'Inter', 'Segoe UI Variable Text', 'Segoe UI',
+    system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+}

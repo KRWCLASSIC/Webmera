@@ -1,0 +1,310 @@
+/* Titlebar — Tight MacBook proportions, 9px exact corner symmetry & smooth glide transitions */
+.titlebar {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--titlebar-h);
+  flex: 0 0 var(--titlebar-h);
+  padding: var(--dwm-border) calc(8px + var(--dwm-border)) 0 calc(8px + var(--dwm-border));
+  background: var(--md-sys-color-surface);
+  transition:
+    background-color 220ms var(--ease-standard),
+    padding-left 220ms var(--ease-standard),
+    padding-right 280ms var(--ease-standard);
+}
+
+.titlebar.is-controls-left {
+  padding-right: calc(3px + var(--dwm-border));
+}
+
+.titlebar.is-controls-left.is-winlike {
+  padding-left: calc(7px + var(--dwm-border));
+}
+
+.titlebar.is-controls-right.is-winlike {
+  padding-right: calc(7px + var(--dwm-border));
+}
+
+.titlebar-right {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin-left: auto;
+}
+
+.traffic-slot {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition:
+    max-width 280ms var(--ease-standard),
+    opacity 220ms var(--ease-standard),
+    margin 280ms var(--ease-standard),
+    transform 280ms var(--ease-standard);
+}
+
+.traffic-slot.is-visible {
+  max-width: 116px;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.traffic-slot.is-collapsed {
+  max-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.86);
+}
+
+.traffic-slot--right.is-visible {
+  margin-left: 6px;
+}
+
+.traffic-slot--right.is-collapsed {
+  margin-left: 0;
+}
+
+.brand {
+  position: absolute;
+  top: calc(50% + var(--dwm-border) * 0.5);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  pointer-events: none;
+  transition:
+    left 320ms var(--ease-standard),
+    transform 320ms var(--ease-standard);
+}
+
+.brand--left {
+  left: calc(9px + var(--dwm-border));
+  transform: translate(0, -50%);
+}
+
+.brand--centered {
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.brand-badge svg * {
+  transition: fill 220ms var(--ease-standard);
+}
+
+.brand-name {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.titlebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.titlebar-btn-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-hint-bubble {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 2px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 280px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
+  color: var(--md-sys-color-on-surface);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: lang-hint-in 200ms var(--ease-decel) 300ms both;
+}
+
+[data-theme='light'] .lang-hint-bubble {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+
+.lang-hint-bubble::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: 13px;
+  width: 8px;
+  height: 8px;
+  background: var(--md-sys-color-surface-container-high);
+  border-radius: 2px 0 0 0;
+  transform: rotate(45deg);
+}
+
+.lang-hint-icon {
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+@keyframes lang-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-hint-bubble {
+    animation: none;
+  }
+}
+
+/* Bigger 18px Traffic Lights + morphable Windows-like rounded squares */
+.traffic-lights {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  transition: gap 220ms var(--ease-standard);
+}
+
+.traffic-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border-radius: var(--r-full);
+  transition: width 220ms var(--ease-standard);
+}
+
+.traffic-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-full);
+  transition:
+    width 220ms var(--ease-standard),
+    height 220ms var(--ease-standard),
+    border-radius 220ms var(--ease-standard),
+    background-color 150ms var(--ease-standard),
+    color 150ms var(--ease-standard),
+    transform 120ms var(--ease-standard);
+}
+
+.traffic-dot svg {
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+
+.traffic-lights:hover .traffic-dot svg {
+  opacity: 1;
+}
+
+.traffic-hit:active .traffic-dot {
+  transform: scale(0.9);
+}
+
+.traffic-close {
+  background: #ff5f57;
+  color: #4d0000;
+}
+.traffic-min {
+  background: #febc2e;
+  color: #6b4400;
+}
+.traffic-max {
+  background: #28c840;
+  color: #004d0c;
+}
+
+.traffic-lights.is-unfocused .traffic-dot {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.traffic-lights:not(.traffic-lights--winlike).is-unfocused:hover .traffic-close {
+  background: #ff5f57;
+  color: #4d0000;
+}
+.traffic-lights:not(.traffic-lights--winlike).is-unfocused:hover .traffic-min {
+  background: #febc2e;
+  color: #6b4400;
+}
+.traffic-lights:not(.traffic-lights--winlike).is-unfocused:hover .traffic-max {
+  background: #28c840;
+  color: #004d0c;
+}
+
+/* Windows-like rounded square window controls */
+.traffic-lights--winlike {
+  gap: 4px;
+}
+
+.traffic-lights--winlike .traffic-hit {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.traffic-lights--winlike .traffic-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.traffic-lights--winlike .traffic-dot svg {
+  opacity: 1;
+  width: 15px;
+  height: 15px;
+}
+
+.traffic-lights--winlike .traffic-dot svg path,
+.traffic-lights--winlike .traffic-dot svg rect {
+  stroke-width: 1.2;
+}
+
+.traffic-lights--winlike.is-unfocused .traffic-dot {
+  background: transparent;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 55%, transparent);
+}
+
+.traffic-lights--winlike .traffic-hit:hover .traffic-min,
+.traffic-lights--winlike .traffic-hit:hover .traffic-max {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  color: var(--md-sys-color-on-surface);
+}
+
+.traffic-lights--winlike .traffic-hit:hover .traffic-close {
+  background: #d9382e;
+  color: #ffffff;
+}

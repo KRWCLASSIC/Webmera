@@ -1,0 +1,59 @@
+export type VcamStatus =
+  | 'unsupported'
+  | 'not_installed'
+  | 'update_required'
+  | 'installed'
+  | 'active'
+
+export type UpdateSchedule = 'off' | 'startup' | 'daily' | 'weekly'
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'up_to_date'
+  | 'downloading'
+  | 'installing'
+  | 'error'
+
+export interface UpdateState {
+  currentVersion: string
+  schedule: UpdateSchedule
+  autoInstall: boolean
+  status: UpdateStatus
+  availableVersion: string
+  releaseNotes: string
+  releaseUrl: string
+  publishedAt: string
+  lastCheckedAt: string
+  downloadSizeBytes: number
+  downloadProgress: number
+  error: string
+  showBadge: boolean
+  isPortable: boolean
+}
+
+export interface PairedDevice {
+  id: string
+  name: string
+  pairedAt: string
+  lastSeen: string
+}
+
+export interface HostState {
+  maximized: boolean
+  focused: boolean
+  autoStart: boolean
+  startInTray: boolean
+  closeToTray: boolean
+  vcamStatus: VcamStatus
+  vcamBusy: boolean
+  vcamError: string
+  vcamPromptDismissed: boolean
+  previewPort: number
+  previewToken: string
+  pcName: string
+  defaultPcName: string
+  pairedDevices: PairedDevice[]
+  update: UpdateState
+}

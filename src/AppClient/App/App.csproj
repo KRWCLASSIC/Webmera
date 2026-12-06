@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>Webmera</AssemblyName>
+    <ApplicationIcon>..\..\..\assets\webmera.ico</ApplicationIcon>
+    <RootNamespace>Webmera.App</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Native2WebFormsProfile>Lean</Native2WebFormsProfile>
+    <Native2WebFormsRootApp>false</Native2WebFormsRootApp>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+    <SharpCamVersion>1.2.0</SharpCamVersion>
+    <Native2WebFormsVersion>0.1.1</Native2WebFormsVersion>
+    <!-- Native2WebForms needs PublishAot in the project itself: the first restore uses it to fetch the NativeAOT compiler. -->
+    <PublishAot>true</PublishAot>
+    <!-- Local NuGet source filled by scripts/fetch-native2webforms.mjs from the GitHub release. -->
+    <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)..\..\..\.temp\deps\native2webforms\v$(Native2WebFormsVersion)</RestoreAdditionalProjectSources>
+    <!-- WinForms is not AOT-annotated: IL3053 / IL3000 are raised inside the framework assemblies, not in our code. -->
+    <NoWarn>$(NoWarn);IL3053;IL3000</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Native2WebForms: WinForms + WebView2 on NativeAOT, loader linked statically = one exe. -->
+    <PackageReference Include="Native2WebForms" Version="$(Native2WebFormsVersion)" />
+    <PackageReference Include="SIPSorcery" Version="10.0.17" />
+  </ItemGroup>
+
+  <!-- The desktop UI is built by Vite in ..\UI\dist and ships inside the exe. -->
+  <ItemGroup Condition="Exists('..\UI\dist')">
+    <EmbeddedResource Include="..\UI\dist\**\*">
+      <LogicalName>ui/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!-- SharpCam virtual camera library fetched from GitHub Releases into .temp/deps/sharpcam -->
+  <ItemGroup>
+    <Reference Include="SharpCam">
+      <HintPath>..\..\..\.temp\deps\sharpcam\v$(SharpCamVersion)\SharpCam.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <!-- Native2WebForms nupkg fetched from GitHub Releases into .temp/deps/native2webforms, before NuGet restores it -->
+  <Target Name="EnsureNative2WebFormsPackage"
+          BeforeTargets="Restore"
+          Condition="!Exists('..\..\..\.temp\deps\native2webforms\v$(Native2WebFormsVersion)\Native2WebForms.$(Native2WebFormsVersion).nupkg')">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\..\..\scripts\fetch-native2webforms.mjs&quot; $(Native2WebFormsVersion)" />
+  </Target>
+
+  <Target Name="EnsureSharpCamDependency"
+          BeforeTargets="ResolveAssemblyReferences"
+          Condition="!Exists('..\..\..\.temp\deps\sharpcam\v$(SharpCamVersion)\SharpCam.dll')">
+    <Exec Command="node &quot;$(MSBuildThisFileDirectory)..\..\..\scripts\fetch-sharpcam.mjs&quot; $(SharpCamVersion)" />
+  </Target>
+
+</Project>

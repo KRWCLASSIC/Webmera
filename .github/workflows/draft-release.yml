@@ -1,0 +1,244 @@
+name: Production Release Drafter
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_tag:
+        description: 'Release tag (defaults to v<package.json version>, e.g. v1.0.0)'
+        required: false
+        default: ''
+      prerelease:
+        description: 'Mark draft as pre-release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.vars.outputs.version }}
+      tag: ${{ steps.vars.outputs.tag }}
+      title: ${{ steps.vars.outputs.title }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine version and tag
+        id: vars
+        run: |
+          DEFAULT_VER=$(node -p "require('./package.json').version.trim()")
+          INPUT_TAG="${{ github.event.inputs.version_tag }}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+            VER="${INPUT_TAG#v}"
+          else
+            VER="$DEFAULT_VER"
+            TAG="v${VER}"
+          fi
+          if [ -z "$VER" ]; then
+            echo "error: could not resolve release version" >&2
+            exit 1
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "title=Webmera ${TAG}" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build Windows release packages
+    needs: prepare
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe') -and -not (Test-Path 'C:\Program Files\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --no-progress
+          }
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Windows release targets
+        env:
+          WEBMERA_VERSION: ${{ needs.prepare.outputs.version }}
+        run: npm run build -- os:windows target:all conf:release
+
+      - name: Stage Windows release assets
+        shell: pwsh
+        run: |
+          $ver = '${{ needs.prepare.outputs.version }}'
+          New-Item -ItemType Directory -Force staged_windows | Out-Null
+
+          Copy-Item "dist/release/installer/Webmera-v$ver-win-x64-Setup.exe" staged_windows/
+
+          $portableDir = ".temp/pkg/Webmera-v$ver-win-x64-portable"
+          New-Item -ItemType Directory -Force $portableDir | Out-Null
+          Copy-Item "dist/release/app/Webmera.exe" $portableDir/
+          Copy-Item "LICENSE" $portableDir/
+          Compress-Archive -Path "$portableDir/*" -DestinationPath "staged_windows/Webmera-v$ver-win-x64-portable.zip" -Force
+
+          $serverDir = ".temp/pkg/Webmera-server-v$ver-win-x64"
+          New-Item -ItemType Directory -Force $serverDir | Out-Null
+          Copy-Item "dist/release/server/win-x64/*" $serverDir/ -Recurse -Force
+          Copy-Item "LICENSE" $serverDir/
+          Compress-Archive -Path "$serverDir/*" -DestinationPath "staged_windows/Webmera-server-v$ver-win-x64.zip" -Force
+
+          Get-ChildItem staged_windows
+
+      - name: Stash Windows release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: staged-release-windows
+          path: staged_windows/*
+          retention-days: 1
+          if-no-files-found: error
+
+  build-linux:
+    name: Build Linux server package
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install NativeAOT prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Linux server release
+        env:
+          WEBMERA_VERSION: ${{ needs.prepare.outputs.version }}
+        run: npm run build -- os:linux target:webclient conf:release
+
+      - name: Smoke-test Linux server binary
+        run: |
+          ./dist/release/server/linux-x64/Webmera.Api.elf &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:5080/ | grep -qi "Webmera"; then
+              echo "Linux server responded with web client index."
+              exit 0
+            fi
+            sleep 0.5
+          done
+          echo "error: Webmera.Api.elf failed to serve index page within 10s" >&2
+          exit 1
+
+      - name: Stage Linux server release archive
+        run: |
+          ver="${{ needs.prepare.outputs.version }}"
+          pkg_dir=".temp/pkg/Webmera-server-v${ver}-linux-x64"
+          mkdir -p "$pkg_dir" staged_linux
+          cp -r dist/release/server/linux-x64/* "$pkg_dir/"
+          cp LICENSE "$pkg_dir/"
+          chmod +x "$pkg_dir/Webmera.Api.elf"
+          tar -C .temp/pkg -czf "staged_linux/Webmera-server-v${ver}-linux-x64.tar.gz" "Webmera-server-v${ver}-linux-x64"
+          ls -lh staged_linux
+
+      - name: Stash Linux release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: staged-release-linux
+          path: staged_linux/*
+          retention-days: 1
+          if-no-files-found: error
+
+  create-draft-release:
+    name: Create draft release
+    needs: [prepare, build-windows, build-linux]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download staged release assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: staged-release-*
+          path: release_assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release_assets
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate release notes
+        run: |
+          TAG="${{ needs.prepare.outputs.tag }}"
+          REPO="${{ github.repository }}"
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
+          COMMITS=""
+          if [ -n "$PREV_TAG" ]; then
+            COMMITS=$(git log "${PREV_TAG}..HEAD" --pretty=format:"* [%s](https://github.com/${REPO}/commit/%H)")
+            CHANGELOG_URL="https://github.com/${REPO}/compare/${PREV_TAG}...${TAG}"
+          fi
+          if [ -z "$COMMITS" ]; then
+            COMMITS=$(git log -n 15 --pretty=format:"* [%s](https://github.com/${REPO}/commit/%H)")
+            CHANGELOG_URL="https://github.com/${REPO}/commits/${TAG}"
+          fi
+          {
+            echo "${COMMITS}"
+            echo ""
+            echo "**Full Changelog**: ${CHANGELOG_URL}"
+          } > release_body.md
+
+      - name: Upload release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Webmera-${{ needs.prepare.outputs.tag }}-release
+          path: release_assets/*
+          retention-days: 90
+
+      - name: Create draft release on GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: ${{ needs.prepare.outputs.title }}
+          draft: true
+          prerelease: ${{ inputs.prerelease }}
+          files: release_assets/*
+          body_path: release_body.md
