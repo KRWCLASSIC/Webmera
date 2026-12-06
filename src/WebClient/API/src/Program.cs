@@ -4,8 +4,15 @@ using Webmera.Api;
 
 const int MaxBodyBytes = 16 * 1024;
 
-// Every setting lives in webmera.json next to the executable (docs/hosting.md). Command-line arguments and
-// environment variables are deliberately not read, so `--urls` and ASPNETCORE_URLS have no effect.
+// Handle self-update & version CLI commands before loading webmera.json so `--update` works cleanly in
+// PufferPanel Install hooks or fresh folders. All server runtime settings still live exclusively in webmera.json.
+if (await SelfUpdater.TryHandleCliAsync(args) is int cliExitCode)
+{
+    return cliExitCode;
+}
+
+SelfUpdater.CleanupStaleArtifacts();
+
 WebmeraConfig config;
 try
 {

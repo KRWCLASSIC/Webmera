@@ -45,6 +45,39 @@ internal sealed record PairConnectResponse(string Sid, string Offer, bool Networ
 
 internal sealed record PairErrorResponse(string Reason);
 
+internal sealed class GitHubAssetDto
+{
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("browser_download_url")]
+    public string? BrowserDownloadUrl { get; set; }
+
+    [JsonPropertyName("size")]
+    public long Size { get; set; }
+}
+
+internal sealed class GitHubReleaseDto
+{
+    [JsonPropertyName("tag_name")]
+    public string? TagName { get; set; }
+
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    [JsonPropertyName("html_url")]
+    public string? HtmlUrl { get; set; }
+
+    [JsonPropertyName("draft")]
+    public bool Draft { get; set; }
+
+    [JsonPropertyName("prerelease")]
+    public bool Prerelease { get; set; }
+
+    [JsonPropertyName("assets")]
+    public List<GitHubAssetDto>? Assets { get; set; }
+}
+
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     PropertyNameCaseInsensitive = true)]
@@ -62,4 +95,7 @@ internal sealed record PairErrorResponse(string Reason);
 [JsonSerializable(typeof(PairConnectRequest))]
 [JsonSerializable(typeof(PairConnectResponse))]
 [JsonSerializable(typeof(PairErrorResponse))]
+[JsonSerializable(typeof(GitHubAssetDto))]
+[JsonSerializable(typeof(GitHubReleaseDto))]
+[JsonSerializable(typeof(List<GitHubReleaseDto>))]
 internal sealed partial class ApiJson : JsonSerializerContext;

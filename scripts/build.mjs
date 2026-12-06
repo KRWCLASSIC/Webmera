@@ -226,9 +226,9 @@ if (publishApi) {
     for (const conf of confs) {
       const tier = conf.toLowerCase()
       if (process.platform === 'win32') {
-        run('wsl', ['bash', 'scripts/build-linux.sh', conf], `Publish WebClient/API (Linux ${conf} via WSL) -> dist/${tier}/server/linux-x64`)
+        run('wsl', ['bash', 'scripts/build-linux.sh', conf, APP_VERSION], `Publish WebClient/API (Linux ${conf} v${APP_VERSION} via WSL) -> dist/${tier}/server/linux-x64`)
       } else {
-        run('bash', ['scripts/build-linux.sh', conf], `Publish WebClient/API (Linux ${conf}) -> dist/${tier}/server/linux-x64`)
+        run('bash', ['scripts/build-linux.sh', conf, APP_VERSION], `Publish WebClient/API (Linux ${conf} v${APP_VERSION}) -> dist/${tier}/server/linux-x64`)
       }
     }
   }
