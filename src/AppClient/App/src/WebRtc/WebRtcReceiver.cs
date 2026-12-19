@@ -1460,7 +1460,7 @@ internal sealed class WebRtcReceiver : IDisposable
             _logs.Add(new LogEntryDto
             {
                 Id = ++_logSeq,
-                Time = DateTime.UtcNow.ToString("HH:mm:ss.fff"),
+                Time = DateTime.Now.ToString("HH:mm:ss.fff"),
                 Message = message,
                 Level = level,
             });

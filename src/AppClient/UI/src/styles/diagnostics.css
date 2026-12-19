@@ -263,7 +263,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 8px 14px;
+  padding: 8px 4px 14px 8px;
   border-radius: var(--r-lg);
   background: var(--md-sys-color-surface-container-lowest);
   font-family: var(--font-mono);
@@ -276,16 +276,19 @@
 }
 
 .log-list::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
 }
 
 .log-list::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-surface-container-highest);
   border-radius: var(--r-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 .log-list::-webkit-scrollbar-track {
   background: transparent;
+  margin: 12px 0;
 }
 
 .log-empty {

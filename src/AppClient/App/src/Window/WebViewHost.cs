@@ -279,7 +279,14 @@ internal sealed class WebViewHost
             var old = _web;
             _web = null;
             _owner.Controls.Remove(old);
-            old.Dispose();
+            try
+            {
+                old.Dispose();
+            }
+            catch (Exception ex)
+            {
+                AppLog.Warn($"WebViewHost.Unload dispose warning: {ex.Message}");
+            }
         }
     }
 

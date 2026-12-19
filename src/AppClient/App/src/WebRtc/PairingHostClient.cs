@@ -162,6 +162,7 @@ internal sealed class PairingHostClient : IDisposable
         {
             using var ws = new ClientWebSocket();
             ws.Options.KeepAliveInterval = TimeSpan.FromSeconds(25);
+            ws.Options.KeepAliveTimeout = TimeSpan.FromSeconds(15);
 
             try
             {

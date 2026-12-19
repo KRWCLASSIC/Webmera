@@ -222,17 +222,20 @@
 }
 
 .crash-log-pre::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
 }
 
 .crash-log-pre::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-surface-container-highest);
   border-radius: var(--r-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 .crash-log-pre::-webkit-scrollbar-track {
   background: transparent;
+  margin: 12px 0;
 }
 
 .crash-dialog-actions {
@@ -253,11 +256,6 @@
 .changelog-dialog--history {
   max-width: 580px;
   max-height: min(620px, calc(100vh - 56px));
-}
-
-.changelog-notes-box--history {
-  max-height: min(430px, calc(100vh - 210px));
-  padding: 10px;
 }
 
 .changelog-entry-list {
@@ -387,17 +385,25 @@
   user-select: text;
 }
 
+.changelog-notes-box--history {
+  max-height: min(430px, calc(100vh - 210px));
+  padding: 10px 6px 10px 10px;
+}
+
 .changelog-notes-box::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
 }
 
 .changelog-notes-box::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-surface-container-highest);
   border-radius: var(--r-full);
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 
 .changelog-notes-box::-webkit-scrollbar-track {
   background: transparent;
+  margin: 12px 0;
 }
 
 .changelog-state-placeholder {

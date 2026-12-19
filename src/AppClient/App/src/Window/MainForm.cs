@@ -217,12 +217,18 @@ internal sealed class MainForm : Form
 
         _webHost.StopSpinner();
         _isHiddenInTray = true;
-        Hide();
-        ShowInTaskbar = false;
 
-        // Always unload WebView2 in tray: native C# WebRTC + H.264 + Virtual Camera runs independently,
-        // while idle QR rotation pauses until the user reopens the window.
+        // Visually hide before tearing down WebView2, and ALWAYS unload WebView2 before
+        // ShowInTaskbar = false triggers WinForms RecreateHandle() (destroying/recreating the
+        // parent HWND while WebView2 is still attached invalidates ICoreWebView2Controller and
+        // throws COMException 0x8007139F in put_IsVisible).
+        Opacity = 0;
         _webHost.Unload();
+        Hide();
+        if (ShowInTaskbar) ShowInTaskbar = false;
+
+        // Native C# WebRTC + H.264 + Virtual Camera keeps running independently in tray,
+        // while idle QR rotation pauses until the user reopens the window.
         _receiver.SetUiAttached(false);
     }
 
@@ -266,7 +272,7 @@ internal sealed class MainForm : Form
         bool wasMinimized = WindowState == FormWindowState.Minimized;
 
         _isHiddenInTray = false;
-        ShowInTaskbar = true;
+        if (!ShowInTaskbar) ShowInTaskbar = true;
         Opacity = 1;
         if (!Visible) Show();
         if (wasMinimized)

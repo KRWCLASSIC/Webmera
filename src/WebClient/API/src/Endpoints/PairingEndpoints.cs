@@ -66,10 +66,7 @@ internal static class PairingEndpoints
             return res.Outcome switch
             {
                 PairKnockOutcome.Ok => Results.Json(
-                    new PairConnectResponse(res.Sid!, res.Offer!, NetworkMismatch: false),
-                    ApiJson.Default.PairConnectResponse),
-                PairKnockOutcome.NetworkMismatch => Results.Json(
-                    new PairConnectResponse("", "", NetworkMismatch: true),
+                    new PairConnectResponse(res.Sid!, res.Offer!, NetworkMismatch: res.NetworkMismatch),
                     ApiJson.Default.PairConnectResponse),
                 PairKnockOutcome.Offline => Results.Json(
                     new PairErrorResponse("offline"),

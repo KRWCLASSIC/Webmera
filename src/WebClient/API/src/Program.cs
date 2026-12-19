@@ -80,7 +80,11 @@ builder.Services.AddRateLimiter(o =>
 var app = builder.Build();
 
 app.UseForwardedHeaders();
-app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(25) });
+app.UseWebSockets(new WebSocketOptions
+{
+    KeepAliveInterval = TimeSpan.FromSeconds(25),
+    KeepAliveTimeout = TimeSpan.FromSeconds(15),
+});
 app.UseRateLimiter();
 
 // Polled GETs must never be served from a browser/proxy cache (iOS Safari is eager with that).

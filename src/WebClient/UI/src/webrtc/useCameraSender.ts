@@ -198,7 +198,12 @@ export function useCameraSender(
   }>({ latencyMs: null, rttMs: null, bufferMs: null })
 
   const appendLog = useCallback((message: string, level: LogEntry['level'] = 'info') => {
-    const time = new Date().toISOString().slice(11, 23)
+    const now = new Date()
+    const time =
+      `${String(now.getHours()).padStart(2, '0')}:` +
+      `${String(now.getMinutes()).padStart(2, '0')}:` +
+      `${String(now.getSeconds()).padStart(2, '0')}.` +
+      `${String(now.getMilliseconds()).padStart(3, '0')}`
     const id = ++logIdRef.current
     setState((prev) => ({
       ...prev,
@@ -1659,17 +1664,10 @@ export function useCameraSender(
         }
 
         if (networkMismatch) {
-          appendLog('server detected different external networks for PC and phone', 'warn')
-          stopAllMediaAndPeer()
-          setState((prev) => ({
-            ...prev,
-            phase: 'error',
-            reconnecting: false,
-            errorKind: 'different_network',
-            errorMessage:
-              'Your phone and PC appear to be on different networks (e.g., cellular vs Wi-Fi or VPN). Connect both to the same Wi-Fi and tap Try again.',
-          }))
-          return
+          appendLog(
+            'external IPs differ between PC and phone; trying direct LAN connection anyway...',
+            'warn',
+          )
         }
 
         const pc = new RTCPeerConnection({ iceServers: [] })
@@ -1714,8 +1712,9 @@ export function useCameraSender(
             phase: 'error',
             reconnecting: false,
             errorKind: 'different_network',
-            errorMessage:
-              'Could not connect directly to your PC over LAN. Make sure both devices are on the same Wi-Fi network (and disable VPN or guest Wi-Fi isolation), then try again.',
+            errorMessage: networkMismatch
+              ? 'Your phone and PC appear to be on different networks (e.g., cellular vs Wi-Fi or VPN). Connect both to the same Wi-Fi and tap Try again.'
+              : 'Could not connect directly to your PC over LAN. Make sure both devices are on the same Wi-Fi network (and disable VPN or guest Wi-Fi isolation), then try again.',
           }))
         }
 
@@ -2380,17 +2379,6 @@ export function useCameraSender(
           phase: 'error',
           errorKind: 'network',
           errorMessage: 'Could not reach the signaling server.',
-        }))
-        return
-      }
-
-      if (res.networkMismatch) {
-        setState((prev) => ({
-          ...prev,
-          phase: 'error',
-          errorKind: 'different_network',
-          errorMessage:
-            'Your phone and PC appear to be on different networks (e.g., cellular vs Wi-Fi or VPN). Connect both to the same Wi-Fi and tap Try again.',
         }))
         return
       }

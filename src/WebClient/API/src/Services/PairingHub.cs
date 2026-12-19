@@ -13,7 +13,6 @@ internal enum PairKnockOutcome
     Offline,
     Revoked,
     Busy,
-    NetworkMismatch,
     Timeout,
     Cancelled,
     ServerFull,
@@ -30,7 +29,8 @@ internal enum HostSocketAcquireResult
 internal readonly record struct PairKnockResult(
     PairKnockOutcome Outcome,
     string? Sid = null,
-    string? Offer = null);
+    string? Offer = null,
+    bool NetworkMismatch = false);
 
 /// <summary>
 /// Stateless in-memory pairing rendezvous hub.
@@ -445,8 +445,10 @@ internal sealed class PairingHub
         if (!authorized)
             return new PairKnockResult(PairKnockOutcome.Revoked);
 
-        if (SessionStore.AreLikelyDifferentNetworks(host.HostIp, phoneIp))
-            return new PairKnockResult(PairKnockOutcome.NetworkMismatch);
+        // Compute as a diagnostic hint rather than a hard block: split-tunnel VPNs, CGNAT,
+        // iCloud Private Relay, or hairpin NAT can cause external IPs to differ even when direct
+        // LAN WebRTC succeeds. Let ICE attempt LAN connectivity first.
+        bool networkMismatch = SessionStore.AreLikelyDifferentNetworks(host.HostIp, phoneIp);
 
         if (busyOther)
             return new PairKnockResult(PairKnockOutcome.Busy);
@@ -497,7 +499,7 @@ internal sealed class PairingHub
             if (!await SendWsTextAsync(host, sessionPayload, ct))
                 return new PairKnockResult(ct.IsCancellationRequested ? PairKnockOutcome.Cancelled : PairKnockOutcome.Offline);
 
-            return new PairKnockResult(PairKnockOutcome.Ok, session.Sid, offer);
+            return new PairKnockResult(PairKnockOutcome.Ok, session.Sid, offer, networkMismatch);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
