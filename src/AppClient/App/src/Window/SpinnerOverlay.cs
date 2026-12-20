@@ -180,11 +180,12 @@ internal sealed class SpinnerOverlay : Form
             }
         }
 
-        var bounds = _ownerForm.Bounds;
+        var clientOrigin = _ownerForm.PointToScreen(Point.Empty);
+        var clientSize = _ownerForm.ClientSize;
         var dstPt = new POINT
         {
-            X = bounds.Left + (bounds.Width - _canvasSize) / 2,
-            Y = bounds.Top + (bounds.Height - _canvasSize) / 2,
+            X = clientOrigin.X + (clientSize.Width - _canvasSize) / 2,
+            Y = clientOrigin.Y + (clientSize.Height - _canvasSize) / 2,
         };
         var size = new SIZE { CX = _canvasSize, CY = _canvasSize };
         var srcPt = new POINT { X = 0, Y = 0 };

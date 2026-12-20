@@ -205,26 +205,30 @@ internal static class WindowChromeInterop
 
     public static void HandleNcCalcSize(IntPtr handle, int deviceDpi, ref Message m)
     {
+        var rect = Marshal.PtrToStructure<RECT>(m.LParam);
+        IntPtr hMonitor = MonitorFromRect(ref rect, MONITOR_DEFAULTTONEAREST);
+        uint dpi = (uint)deviceDpi;
+        if (hMonitor != IntPtr.Zero &&
+            GetDpiForMonitor(hMonitor, MDT_EFFECTIVE_DPI, out uint monDpiX, out _) == 0 &&
+            monDpiX > 0)
+        {
+            dpi = monDpiX;
+        }
+
+        int pad = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        int frameX = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + pad;
+        int frameY = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + pad;
+
+        // Preserve Windows' standard invisible sizing frame on left/right/bottom so DWM keeps
+        // the stock 1px border, shadow, and native Aero Snap / vertical-maximize alignment,
+        // while keeping Top flush (except when maximized) to strip the native titlebar.
+        rect.Left += frameX;
+        rect.Right -= frameX;
+        rect.Bottom -= frameY;
+
         if (IsZoomed(handle))
         {
-            var rect = Marshal.PtrToStructure<RECT>(m.LParam);
-            IntPtr hMonitor = MonitorFromRect(ref rect, MONITOR_DEFAULTTONEAREST);
-            uint dpi = (uint)deviceDpi;
-            if (hMonitor != IntPtr.Zero &&
-                GetDpiForMonitor(hMonitor, MDT_EFFECTIVE_DPI, out uint monDpiX, out _) == 0 &&
-                monDpiX > 0)
-            {
-                dpi = monDpiX;
-            }
-
-            int pad = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-            int frameX = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + pad;
-            int frameY = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + pad;
-
-            rect.Left += frameX;
             rect.Top += frameY;
-            rect.Right -= frameX;
-            rect.Bottom -= frameY;
 
             var mi = new MONITORINFO { CbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
             if (hMonitor != IntPtr.Zero && GetMonitorInfo(hMonitor, ref mi))
@@ -234,10 +238,9 @@ internal static class WindowChromeInterop
                 if (rect.Right > mi.RcWork.Right) rect.Right = mi.RcWork.Right;
                 if (rect.Bottom > mi.RcWork.Bottom) rect.Bottom = mi.RcWork.Bottom;
             }
-
-            Marshal.StructureToPtr(rect, m.LParam, false);
         }
 
+        Marshal.StructureToPtr(rect, m.LParam, false);
         m.Result = IntPtr.Zero;
     }
 
